@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://tabrikuz-2027.vercel.app/sitemap.xml
