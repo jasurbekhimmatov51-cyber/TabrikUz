@@ -1,6 +1,0 @@
-'use client';
-import {useEffect,useState} from 'react';
-import Link from 'next/link';
-import Card from './Card.jsx';
-import Confetti from './Confetti.jsx';
-export default function Receiver({card,slug}){const [burst,setBurst]=useState(0);const [token,setToken]=useState(null);const [status,setStatus]=useState('');useEffect(()=>{setBurst(1);try{if(slug)setToken(localStorage.getItem('tz-delete:'+slug))}catch{}},[slug]);async function remove(){if(!token||!window.confirm('Tabrik o‘chirilsinmi?'))return;try{const r=await fetch('/api/cards',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug,token})});if(!r.ok)throw Error();localStorage.removeItem('tz-delete:'+slug);location.assign('/')}catch{setStatus('Tabrikni o‘chirib bo‘lmadi.')}}return <section className="receiver"><Confetti burst={burst}/><div className="eyebrow text-center mb-5">SIZGA MAXSUS XABAR ✧</div><Card card={card}/><div className="flex flex-wrap gap-3 justify-center mt-6"><button className="button secondary" onClick={()=>setBurst(b=>b+1)}>✧ Effektni takrorlash</button><Link className="button" href="/create">Men ham tabrik yarataman ↗</Link></div>{token&&<button className="muted underline mt-4" onClick={remove}>Tabrigimni o‘chirish</button>}<p role="status">{status}</p></section>}

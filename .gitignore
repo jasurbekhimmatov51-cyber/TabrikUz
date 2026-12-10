@@ -1,5 +1,9 @@
 node_modules/
 .next/
+.vercel/
 .env*
 !.env.example
-.vercel/
+*.tsbuildinfo
+next-env.d.ts
+supabase/.temp/
+.vercel
