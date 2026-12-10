@@ -235,7 +235,7 @@ export default function Home({ locale }: { locale: Locale }) {
                 <span><ImageDown size={16} />{t.downloadMedia}</span><span aria-hidden="true" className="format-dot" />
                 <span><Send size={15} />{t.shareTelegram}</span>
               </div>
-              <div className="hero-collection-stat" data-reveal><span>{templates.length}+</span><span>{t.results}</span><i aria-hidden="true" /></div>
+              <div className="hero-collection-stat" data-reveal><span>{templates.length}</span><span>{t.results}</span><i aria-hidden="true" /></div>
             </div>
           </div>
         </section>
