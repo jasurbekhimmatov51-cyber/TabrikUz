@@ -1,6 +1,6 @@
 import "server-only";
 import { templates, type Template, type Locale } from "@/lib/catalog";
-import { createServiceClient } from "@/lib/supabase-server";
+import { createServiceClient, createSessionClient } from "@/lib/supabase-server";
 
 export type SiteSettings = {
   premiumPriceUzs: number;
@@ -19,7 +19,7 @@ export const defaultSiteSettings: SiteSettings = {
 };
 
 export async function getSiteSettings(): Promise<SiteSettings> {
-  const service = createServiceClient();
+  const service = createServiceClient() ?? await createSessionClient();
   if (!service) return defaultSiteSettings;
   const { data, error } = await service.from("site_settings").select("premium_price_uzs,site_title,site_description,banner_enabled,banner_text").eq("id", true).maybeSingle();
   if (error || !data) return defaultSiteSettings;
@@ -46,7 +46,7 @@ function localized(text: string): Record<Locale, string> {
 }
 
 export async function getSiteTemplates(): Promise<Template[]> {
-  const service = createServiceClient();
+  const service = createServiceClient() ?? await createSessionClient();
   if (!service) return templates;
   const { data, error } = await service.from("admin_templates")
     .select("id,name_uz,category,image_url,premium,active").order("created_at", { ascending: true });

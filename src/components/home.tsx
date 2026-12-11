@@ -24,6 +24,7 @@ const PartyActivity = dynamic(() => import("./party-experiences").then((module) 
 
 type Status = { google: boolean; passwordAuth: boolean; passwordSignup: boolean; supabase: boolean; billing: boolean; telegramSupport: boolean; telegramLogin: boolean; ai: "template" | "gemini" | "openai" };
 type Account = { user: { id: string; name: string | null; email: string | null } | null; premium: boolean; admin: boolean };
+type PublicSiteSettings = { premiumPriceUzs: number; bannerEnabled: boolean; bannerText: string };
 type StudioState = { template: Template; initial?: SharedGreeting; readonly?: boolean; savedCardId?: string };
 const categoryIcon = { all: LayoutGrid, birthday: Cake, wedding: Heart, holiday: PartyPopper, gratitude: Gift };
 const languageNames = { uz: "O‘zbekcha", ru: "Русский", en: "English" };
@@ -39,6 +40,9 @@ export default function Home({ locale }: { locale: Locale }) {
   const [category, setCategory] = useState<(typeof categories)[number]["id"]>("all");
   const [visible, setVisible] = useState(6);
   const [search, setSearch] = useState("");
+  const [designs, setDesigns] = useState<Template[]>(templates);
+  const [siteBanner, setSiteBanner] = useState("");
+  const [premiumPriceUzs, setPremiumPriceUzs] = useState(10000);
   const [studio, setStudio] = useState<StudioState | null>(null);
   const [premium, setPremium] = useState(false);
   const [dialog, setDialog] = useState<"account" | null>(null);
@@ -50,7 +54,7 @@ export default function Home({ locale }: { locale: Locale }) {
   const [banner, setBanner] = useState<"success" | "cancel" | "error" | "unavailable" | null>(null);
   const hero = useRef<HTMLElement>(null);
   const langMenu = useRef<HTMLDivElement>(null);
-  const listed = (category === "all" ? templates : templates.filter((item) => item.category === category))
+  const listed = (category === "all" ? designs : designs.filter((item) => item.category === category))
     .filter((item) => !search.trim() || `${item.title[locale]} ${item.subtitle[locale]}`.toLocaleLowerCase(locale).includes(search.trim().toLocaleLowerCase(locale)));
   const miniApp = telegramMiniAppUrl();
   const premiumTelegramContact = status?.telegramSupport ? telegramPremiumContactUrl(locale) : null;
@@ -83,6 +87,10 @@ export default function Home({ locale }: { locale: Locale }) {
 
     const controller = new AbortController();
     const options = { signal: controller.signal };
+    void fetch("/api/templates", options).then((res) => res.ok ? res.json() : null)
+      .then((data) => { if (Array.isArray(data?.templates)) setDesigns(data.templates); }).catch(() => undefined);
+    void fetch("/api/site-settings", options).then((res) => res.ok ? res.json() : null)
+      .then((data: PublicSiteSettings | null) => { setSiteBanner(data?.bannerEnabled && typeof data.bannerText === "string" ? data.bannerText : ""); if (Number.isInteger(data?.premiumPriceUzs)) setPremiumPriceUzs(data!.premiumPriceUzs); }).catch(() => undefined);
     const refreshTelegramSession = () => { void refreshAccount(controller.signal).catch(() => null); };
     window.addEventListener("tabrikuz:telegram-authenticated", refreshTelegramSession);
     void fetch("/api/status", options).then((res) => res.ok ? res.json() : null).then(setStatus).catch(() => undefined);
@@ -110,6 +118,17 @@ export default function Home({ locale }: { locale: Locale }) {
       if (clearRefresh) window.clearTimeout(clearRefresh);
     };
   }, [locale, refreshAccount]);
+
+  useEffect(() => {
+    const showShared = () => {
+      const shared = readSharedGreeting(window.location.hash);
+      const template = shared && designs.find((item) => item.id === shared.templateId);
+      if (shared && template) setStudio({ template, initial: shared, readonly: true });
+    };
+    showShared();
+    window.addEventListener("hashchange", showShared);
+    return () => window.removeEventListener("hashchange", showShared);
+  }, [designs]);
 
   useEffect(() => {
     if (!language) return;
@@ -163,7 +182,7 @@ export default function Home({ locale }: { locale: Locale }) {
   }
 
   function openSaved(item: SavedGreeting) {
-    const template = templates.find((design) => design.id === item.template_id);
+    const template = designs.find((design) => design.id === item.template_id);
     if (!template) return;
     setDialog(null);
     setStudio({
@@ -176,12 +195,13 @@ export default function Home({ locale }: { locale: Locale }) {
   function startGreeting() {
     setDialog(null);
     if (studio && !studio.readonly) return;
-    const firstFree = templates.find((template) => !template.premium);
+    const firstFree = designs.find((template) => !template.premium);
     if (firstFree) choose(firstFree);
   }
 
   return (
     <>
+      {siteBanner && <div className="bg-violet-800 px-4 py-2 text-center text-sm font-semibold text-white">{siteBanner}</div>}
       <header className="site-header">
         <div className="shell header-inner">
           <Link className="brand" href={pathname} aria-label={t.brand}>
@@ -231,14 +251,14 @@ export default function Home({ locale }: { locale: Locale }) {
               <h1 id="hero-heading" data-reveal>{t.heroLine1}<br /><em>{t.heroLine2}</em></h1>
               <p className="hero-description" data-reveal>{t.heroDescription}</p>
               <div className="hero-actions" data-reveal>
-                <button type="button" className="button button-gold" onClick={() => choose(templates[0])}><Sparkles size={19} />{t.create}</button>
+                <button type="button" className="button button-gold" onClick={() => choose(designs[0])}><Sparkles size={19} />{t.create}</button>
                 <a className="button button-outline" href="#shablonlar"><LayoutGrid size={17} />{t.viewDesigns}</a>
               </div>
               <div className="hero-formats" data-reveal>
                 <span><ImageDown size={16} />{t.downloadMedia}</span><span aria-hidden="true" className="format-dot" />
                 <span><Send size={15} />{t.shareTelegram}</span>
               </div>
-              <div className="hero-collection-stat" data-reveal><span>{templates.length}</span><span>{t.results}</span><i aria-hidden="true" /></div>
+              <div className="hero-collection-stat" data-reveal><span>{designs.length}</span><span>{t.results}</span><i aria-hidden="true" /></div>
             </div>
           </div>
         </section>
@@ -314,7 +334,7 @@ export default function Home({ locale }: { locale: Locale }) {
               <article className="step" key={title}><span><Icon size={21} /></span><h3>{title}</h3><p>{description}</p></article>
             ))}
           </div>
-          <button type="button" className="button button-gold" onClick={() => choose(templates[0])}><Sparkles size={18} />{t.create}</button>
+          <button type="button" className="button button-gold" onClick={() => choose(designs[0])}><Sparkles size={18} />{t.create}</button>
         </section>
       </main>
 
@@ -341,7 +361,7 @@ export default function Home({ locale }: { locale: Locale }) {
         {studio.readonly && studio.initial?.activity && <PartyActivity mode={studio.initial.activity} locale={locale} />}
       </Studio>}
 
-      {premium && <PremiumDialog locale={locale} onClose={() => setPremium(false)} isPremium={Boolean(account?.premium)} canCheckout={status?.billing} isSignedIn={Boolean(account?.user)} onSignIn={signIn} telegramContactUrl={premiumTelegramContact} />}
+      {premium && <PremiumDialog locale={locale} premiumPriceUzs={premiumPriceUzs} onClose={() => setPremium(false)} isPremium={Boolean(account?.premium)} canCheckout={status?.billing} isSignedIn={Boolean(account?.user)} onSignIn={signIn} telegramContactUrl={premiumTelegramContact} />}
       {party && <PartyExperience locale={locale} mode={party} onClose={() => setParty(null)} />}
 
       {dialog === "account" && (account?.user

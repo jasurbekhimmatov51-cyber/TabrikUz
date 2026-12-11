@@ -8,6 +8,7 @@ type Locale = "uz" | "ru" | "en";
 
 type PremiumDialogProps = {
   locale: Locale;
+  premiumPriceUzs?: number;
   onClose: () => void;
   isPremium: boolean;
   isSignedIn?: boolean;
@@ -94,7 +95,7 @@ const labels = {
   },
 } satisfies Record<Locale, Record<string, string | string[]>>;
 
-export function PremiumDialog({ locale, onClose, isPremium, isSignedIn, canCheckout, telegramContactUrl, onSignIn }: PremiumDialogProps) {
+export function PremiumDialog({ locale, premiumPriceUzs = 10000, onClose, isPremium, isSignedIn, canCheckout, telegramContactUrl, onSignIn }: PremiumDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -104,6 +105,11 @@ export function PremiumDialog({ locale, onClose, isPremium, isSignedIn, canCheck
   const [confirmedPremium, setConfirmedPremium] = useState(false);
   const active = isPremium || confirmedPremium;
   const copy = labels[locale];
+  const formattedPrice = new Intl.NumberFormat(locale === "uz" ? "uz-UZ" : locale === "ru" ? "ru-RU" : "en-US", { maximumFractionDigits: 0 }).format(premiumPriceUzs);
+  const priceText = locale === "uz" ? `${formattedPrice} so‘m · bir marta` : locale === "ru" ? `${formattedPrice} сумов · один раз` : `UZS ${formattedPrice} · once`;
+  const priceHint = locale === "uz" ? `${formattedPrice} so‘m. To‘lov faqat xavfsiz provayder ulangach ochiladi.`
+    : locale === "ru" ? `${formattedPrice} сумов. Оплата откроется после подключения платёжного провайдера.`
+      : `UZS ${formattedPrice}. Checkout opens when a payment provider is connected.`;
 
   useEffect(() => {
     const element = dialog.current;
@@ -175,7 +181,7 @@ export function PremiumDialog({ locale, onClose, isPremium, isSignedIn, canCheck
     }
   }
 
-  let status: string = copy.priceHint;
+  let status: string = priceHint;
   if (active) status = copy.active;
   else if (canCheckout === undefined) status = copy.checking;
   else if (!canCheckout && telegramContactUrl) status = copy.contactHint;
@@ -213,7 +219,7 @@ export function PremiumDialog({ locale, onClose, isPremium, isSignedIn, canCheck
           </section>
           <section className={`${styles.plan} ${styles.featured}`} aria-label={copy.premium}>
             <h3>{copy.premium}</h3>
-            <p className={styles.price}>{copy.premiumPrice}</p>
+            <p className={styles.price}>{priceText}</p>
             <ul>{copy.premiumFeatures.map((feature) => <li key={feature}>{feature}</li>)}</ul>
             {!active && !canCheckout && telegramContactUrl && (
               <a className={`${styles.primary} ${styles.contactLink}`} href={telegramContactUrl} target="_blank" rel="noopener noreferrer">

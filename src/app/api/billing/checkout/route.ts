@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isLocale, readJsonObject, sameOrigin } from "@/lib/request-validation";
-import { PAYME_PREMIUM_AMOUNT, paymeConfig } from "@/lib/payme";
+import { paymeConfig } from "@/lib/payme";
+import { getSiteSettings } from "@/lib/site-data";
 import { createServiceClient, createSessionClient, getCurrentUser } from "@/lib/supabase-server";
 
 export const runtime = "nodejs";
@@ -34,11 +35,13 @@ export async function POST(request: Request) {
   if (profileError) return error("checkout_failed", 502);
   if (profile?.is_premium) return error("already_premium", 409);
 
+  const amount = (await getSiteSettings()).premiumPriceUzs * 100;
+
   const service = createServiceClient();
   if (!service) return error("unconfigured", 503);
   const { data: order, error: orderError } = await service
     .from("payme_orders")
-    .insert({ user_id: user.id, amount: PAYME_PREMIUM_AMOUNT })
+    .insert({ user_id: user.id, amount })
     .select("id")
     .single();
   if (orderError || !order) {
@@ -50,7 +53,7 @@ export async function POST(request: Request) {
   const returnUrl = new URL(path, config.siteUrl);
   returnUrl.searchParams.set("payment", "success");
   const localeTag = locale === "ru" ? "ru" : "uz";
-  const payload = `m=${config.merchantId};ac.order_id=${order.id};a=${PAYME_PREMIUM_AMOUNT};l=${localeTag};c=${returnUrl.href}`;
+  const payload = `m=${config.merchantId};ac.order_id=${order.id};a=${amount};l=${localeTag};c=${returnUrl.href}`;
   const token = encodeURIComponent(Buffer.from(payload, "utf8").toString("base64"));
   const url = `${config.checkoutOrigin}/${token}`;
   return NextResponse.json({ url });

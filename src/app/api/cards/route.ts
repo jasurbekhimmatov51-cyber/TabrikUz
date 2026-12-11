@@ -1,5 +1,5 @@
 import { cardError, cardResponse, createCardTokens, inviteHash, mediaBucket, readGreetingInput } from "@/lib/cloud-cards";
-import { templates } from "@/lib/catalog";
+import { getSiteTemplates } from "@/lib/site-data";
 import { sameOrigin } from "@/lib/request-validation";
 import { createServiceClient, createSessionClient, getCurrentUser } from "@/lib/supabase-server";
 
@@ -13,9 +13,10 @@ export async function POST(request: Request) {
   const user = await getCurrentUser(session);
   if (!user || user.is_anonymous) return cardError("sign_in_required", 401);
 
-  const input = await readGreetingInput(request);
+  const siteTemplates = await getSiteTemplates();
+  const input = await readGreetingInput(request, siteTemplates);
   if (!input) return cardError("invalid_request", 400);
-  if (templates.find((template) => template.id === input.templateId)?.premium) {
+  if (siteTemplates.find((template) => template.id === input.templateId)?.premium) {
     const { data: profile, error } = await session.from("profiles")
       .select("is_premium").eq("id", user.id).maybeSingle();
     if (error) return cardError("database_error", 502);

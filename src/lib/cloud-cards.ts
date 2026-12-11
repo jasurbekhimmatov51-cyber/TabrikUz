@@ -120,7 +120,7 @@ async function readMedia(form: FormData): Promise<MediaUpload[] | null> {
   return media;
 }
 
-export async function readGreetingInput(request: Request): Promise<GreetingInput | null> {
+export async function readGreetingInput(request: Request, availableTemplates: typeof templates = templates): Promise<GreetingInput | null> {
   const content = request.headers.get("content-type")?.toLowerCase();
   let raw: Record<string, unknown> | null;
   let media: MediaUpload[] = [];
@@ -144,7 +144,7 @@ export async function readGreetingInput(request: Request): Promise<GreetingInput
     raw = await readJsonObject(request);
   }
   if (!raw || !isLocale(raw.locale) || typeof raw.templateId !== "string") return null;
-  if (!templates.some((template) => template.id === raw.templateId)) return null;
+  if (!availableTemplates.some((template) => template.id === raw.templateId)) return null;
   const recipient = optionalText(raw.recipient, 80);
   const sender = optionalText(raw.sender, 80);
   const message = optionalText(raw.message, 1800);
