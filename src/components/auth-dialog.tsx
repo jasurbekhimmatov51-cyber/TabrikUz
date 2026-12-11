@@ -8,6 +8,7 @@ import styles from "./auth-dialog.module.css";
 type AuthDialogProps = {
   locale: Locale;
   googleEnabled?: boolean;
+  telegramEnabled?: boolean;
   passwordEnabled?: boolean;
   signupEnabled?: boolean;
   next?: string;
@@ -39,6 +40,7 @@ const words = {
     waiting: "Bajarilmoqda…",
     or: "yoki",
     google: "Google orqali davom etish",
+    telegramError: "Telegram orqali kirish amalga oshmadi. Qayta urinib ko‘ring.",
     googleUnavailable: "Google orqali kirish hali sozlanmagan.",
     passwordUnavailable: "Elektron pochta orqali kirish hali sozlanmagan.",
     signupUnavailable: "Elektron pochta orqali ro‘yxatdan o‘tish hali sozlanmagan.",
@@ -77,6 +79,7 @@ const words = {
     waiting: "Подождите…",
     or: "или",
     google: "Продолжить с Google",
+    telegramError: "Не удалось войти через Telegram. Попробуйте ещё раз.",
     googleUnavailable: "Вход через Google пока не настроен.",
     passwordUnavailable: "Вход по электронной почте пока не настроен.",
     signupUnavailable: "Регистрация по электронной почте пока не настроена.",
@@ -115,6 +118,7 @@ const words = {
     waiting: "Please wait…",
     or: "or",
     google: "Continue with Google",
+    telegramError: "Telegram sign-in failed. Please try again.",
     googleUnavailable: "Google sign-in is not configured yet.",
     passwordUnavailable: "Email sign-in is not configured yet.",
     signupUnavailable: "Email sign-up is not configured yet.",
@@ -136,6 +140,55 @@ const words = {
   },
 } as const;
 
+declare global {
+  interface Window {
+    onTabrikUzTelegramAuth?: (user: Record<string, unknown>) => void;
+  }
+}
+
+function TelegramLoginButton({ enabled, onAuthenticated, message }: { enabled?: boolean; onAuthenticated: () => void | Promise<void>; message: string }) {
+  const mount = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    const username = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME?.replace(/^@/, "");
+    if (!enabled || !username || !/^[a-z0-9_]{5,32}$/i.test(username) || !mount.current) return;
+    let active = true;
+    const script = document.createElement("script");
+    script.src = "https://telegram.org/js/telegram-widget.js?22";
+    script.async = true;
+    script.dataset.telegramLogin = username;
+    script.dataset.size = "large";
+    script.dataset.userpic = "false";
+    script.dataset.onauth = "onTabrikUzTelegramAuth(user)";
+    window.onTabrikUzTelegramAuth = async (user) => {
+      setError(false);
+      try {
+        const response = await fetch("/api/telegram/login", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(user), credentials: "same-origin", cache: "no-store",
+        });
+        if (!response.ok) throw new Error("Telegram sign-in failed");
+        await onAuthenticated();
+      } catch {
+        if (active) setError(true);
+      }
+    };
+    mount.current.replaceChildren(script);
+    return () => {
+      active = false;
+      script.remove();
+      delete window.onTabrikUzTelegramAuth;
+    };
+  }, [enabled, onAuthenticated]);
+
+  if (!enabled) return null;
+  return <div className={styles.telegramWrap}>
+    <div ref={mount} className={styles.telegramWidget} aria-label="Telegram" />
+    {error && <p className={styles.status} role="alert">{message}</p>}
+  </div>;
+}
+
 function GoogleMark() {
   return (
     <svg width="20" height="20" viewBox="0 0 48 48" focusable="false" aria-hidden="true">
@@ -150,6 +203,7 @@ function GoogleMark() {
 export default function AuthDialog({
   locale,
   googleEnabled,
+  telegramEnabled,
   passwordEnabled,
   signupEnabled,
   next,
@@ -412,6 +466,7 @@ export default function AuthDialog({
 
           <div className={styles.separator}><span>{t.or}</span></div>
           <div className={styles.alternatives}>
+            <TelegramLoginButton enabled={telegramEnabled} message={t.telegramError} onAuthenticated={onAuthenticated} />
             {googleEnabled && !busy ? (
               <a className={styles.google} href={googleHref}><GoogleMark /><span>{t.google}</span></a>
             ) : (

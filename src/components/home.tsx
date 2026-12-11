@@ -22,7 +22,7 @@ const PremiumDialog = dynamic(() => import("./premium").then((module) => module.
 const PartyExperience = dynamic(() => import("./party-experiences").then((module) => module.PartyExperience), { ssr: false });
 const PartyActivity = dynamic(() => import("./party-experiences").then((module) => module.PartyActivity), { ssr: false });
 
-type Status = { google: boolean; passwordAuth: boolean; passwordSignup: boolean; supabase: boolean; billing: boolean; telegramSupport: boolean; ai: "template" | "gemini" | "openai" };
+type Status = { google: boolean; passwordAuth: boolean; passwordSignup: boolean; supabase: boolean; billing: boolean; telegramSupport: boolean; telegramLogin: boolean; ai: "template" | "gemini" | "openai" };
 type Account = { user: { id: string; name: string | null; email: string | null } | null; premium: boolean; admin: boolean };
 type StudioState = { template: Template; initial?: SharedGreeting; readonly?: boolean; savedCardId?: string };
 const categoryIcon = { all: LayoutGrid, birthday: Cake, wedding: Heart, holiday: PartyPopper, gratitude: Gift };
@@ -83,6 +83,8 @@ export default function Home({ locale }: { locale: Locale }) {
 
     const controller = new AbortController();
     const options = { signal: controller.signal };
+    const refreshTelegramSession = () => { void refreshAccount(controller.signal).catch(() => null); };
+    window.addEventListener("tabrikuz:telegram-authenticated", refreshTelegramSession);
     void fetch("/api/status", options).then((res) => res.ok ? res.json() : null).then(setStatus).catch(() => undefined);
     const refreshSession = () => refreshAccount(controller.signal).catch(() => null);
     void refreshSession().then((data) => {
@@ -102,6 +104,7 @@ export default function Home({ locale }: { locale: Locale }) {
 
     return () => {
       controller.abort();
+      window.removeEventListener("tabrikuz:telegram-authenticated", refreshTelegramSession);
       window.removeEventListener("hashchange", loadShared);
       if (refresh) window.clearInterval(refresh);
       if (clearRefresh) window.clearTimeout(clearRefresh);
@@ -344,11 +347,12 @@ export default function Home({ locale }: { locale: Locale }) {
       {dialog === "account" && (account?.user
         ? <AccountDashboard locale={locale} user={account.user} admin={account.admin} premium={account.premium}
             onClose={() => setDialog(null)} onOpenCard={openSaved} onCreate={startGreeting} />
-        : <AuthDialog locale={locale} googleEnabled={status?.google === true} passwordEnabled={status?.passwordAuth === true}
+        : <AuthDialog locale={locale} googleEnabled={status?.google === true} telegramEnabled={status?.telegramLogin === true} passwordEnabled={status?.passwordAuth === true}
             signupEnabled={status?.passwordSignup === true} onClose={() => setDialog(null)} onGuestCreate={startGreeting}
             onAuthenticated={async () => {
               const data = await refreshAccount();
               if (!data.user) throw new Error("Session could not be loaded.");
+              setDialog("account");
             }} />
       )}
     </>

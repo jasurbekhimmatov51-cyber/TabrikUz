@@ -1,8 +1,10 @@
 import { createSessionClient } from "@/lib/supabase-server";
 import { safeNext, sameOrigin, siteOrigin } from "@/lib/request-validation";
+import { clearTelegramSession } from "@/lib/telegram-auth";
 
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return Response.json({ error: "forbidden" }, { status: 403 });
+  await clearTelegramSession();
   const client = await createSessionClient();
   const result = await client?.auth.signOut({ scope: "local" });
   if (result?.error && result.error.code !== "session_not_found") {

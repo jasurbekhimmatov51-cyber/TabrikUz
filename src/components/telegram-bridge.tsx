@@ -104,7 +104,7 @@ export function TelegramBridge() {
     app.onEvent("themeChanged", setTheme);
 
     if (app.initData) {
-      void fetch("/api/telegram/verify", {
+      void fetch("/api/telegram/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ initData: app.initData }),
@@ -113,8 +113,9 @@ export function TelegramBridge() {
         .then(async (response) => {
           if (!response.ok) return;
           const result = await response.json();
-          if (result.verified === true && !controller.signal.aborted) {
+          if (result.ok === true && !controller.signal.aborted) {
             page.dataset.telegram = "verified";
+            window.dispatchEvent(new Event("tabrikuz:telegram-authenticated"));
           }
         })
         .catch(() => {

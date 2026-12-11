@@ -2,6 +2,7 @@ import { preferredProvider } from "@/lib/greeting-provider";
 import { billingConfigured } from "@/lib/payme";
 import { hasGoogleAuth, hasPasswordAuth, hasPasswordSignup, hasSupabase, hasSupabaseService } from "@/lib/supabase-server";
 import { telegramPremiumSupportConfigured } from "@/lib/telegram-premium";
+import { isTelegramLoginConfigured } from "@/lib/telegram-auth";
 
 export async function GET() {
   return Response.json({
@@ -13,5 +14,6 @@ export async function GET() {
     ai: preferredProvider(),
     billing: billingConfigured(),
     telegramSupport: telegramPremiumSupportConfigured(),
+    telegramLogin: isTelegramLoginConfigured(),
   }, { headers: { "Cache-Control": "no-store" } });
 }

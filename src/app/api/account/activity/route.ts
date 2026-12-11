@@ -1,11 +1,14 @@
 import { activityLimit, type AccountActivity } from "@/lib/account-activity";
 import { createSessionClient, getCurrentUser } from "@/lib/supabase-server";
+import { getTelegramSession } from "@/lib/telegram-auth";
 
 function reply(body: { activity: AccountActivity[] } | { error: string }, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function GET() {
+  const telegram = await getTelegramSession();
+  if (telegram) return reply({ activity: [] });
   const client = await createSessionClient();
   if (!client) return reply({ error: "unconfigured" }, 503);
   const user = await getCurrentUser(client);
