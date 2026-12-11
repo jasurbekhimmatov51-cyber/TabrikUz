@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import Image from "next/image"
 import { Check, Copy, Download, Film, ImageIcon, LockKeyhole, Mic, QrCode, Save, Send, Share2, Sparkles, Square, X } from "lucide-react"
 import {
   canExportGreetingVideo,
@@ -292,17 +293,15 @@ export function readSharedGreeting(hash?: string): SharedGreeting | null {
 }
 
 function makeShareLink(greeting: SharedGreeting, locale: Locale) {
-  const url = new URL(languagePath(locale), window.location.origin)
-  const encoded = new TextEncoder().encode(JSON.stringify({
+  const sharePayload = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({
     t: greeting.templateId,
     r: greeting.recipient,
     s: greeting.sender,
     m: greeting.message,
+    l: locale,
     ...(greeting.activity ? { a: greeting.activity } : {}),
-  }))
-  const payload = btoa(String.fromCharCode(...encoded)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
-  url.hash = `${sharePrefix}~${payload}`
-  return url.toString()
+  })))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+  return new URL(`/share/${sharePayload}`, window.location.origin).toString()
 }
 
 function track(event: AnalyticsEvent, locale: Locale, category: string) {
@@ -852,7 +851,9 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
           <div className={styles.artworkColumn}>
             {!readonly && <p className={styles.previewLabel}>{text.preview}</p>}
             <div className={styles.card} data-frame={template.frame} style={{ "--card-accent": template.palette ?? "#f4cf87" } as CSSProperties}>
-              <div className={styles.cardImage} style={{ backgroundImage: `url("${artwork.image}")` }} />
+              <div className={styles.cardImage}>
+                <Image src={artwork.image} alt="" fill sizes="(max-width: 700px) 90vw, 520px" loading="lazy" />
+              </div>
               <div className={styles.cardText}>
                 <Sparkles className={styles.cardSparkle} size={29} aria-hidden="true" />
                 <h3>{title}</h3>
@@ -860,7 +861,7 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
                 <p className={message.length > 280 ? styles.compactMessage : undefined}>{message}</p>
                 {sender.trim() && <span className={styles.cardSender}>{sender.trim()}</span>}
               </div>
-              <span className={styles.cardBrand}>TabrikUz</span>
+              <span className={styles.cardBrand}>TabrikUz bilan yaratilgan</span>
             </div>
 
             {(artwork.music || artwork.voice) && (

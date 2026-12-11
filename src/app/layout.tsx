@@ -11,11 +11,15 @@ import "@fontsource/playfair-display/600-italic.css";
 import "./globals.css";
 import { TelegramBridge } from "@/components/telegram-bridge";
 import { siteOrigin } from "@/lib/seo";
+import { Analytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin),
   applicationName: "TabrikUz",
-  verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION,
+    yandex: process.env.YANDEX_SITE_VERIFICATION,
+  },
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -33,7 +37,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang={language === "en" || language === "ru" ? language : "uz"}>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
-        <TelegramBridge />{children}
+        <TelegramBridge />{children}<Analytics />
       </body>
     </html>
   );

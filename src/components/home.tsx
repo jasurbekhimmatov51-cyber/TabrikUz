@@ -219,7 +219,7 @@ export default function Home({ locale }: { locale: Locale }) {
       <main>
         <section className="hero" ref={hero} aria-labelledby="hero-heading">
           <div className="hero-art" aria-hidden="true">
-            <Image src="/art/gift.webp" alt="" fill preload sizes="(max-width: 700px) 100vw, 930px" unoptimized />
+            <Image src="/art/gift.webp" alt="" fill preload sizes="(max-width: 700px) 100vw, 930px" />
           </div>
           <HeroParticles />
           <div className="shell hero-inner">
@@ -264,7 +264,7 @@ export default function Home({ locale }: { locale: Locale }) {
             {listed.slice(0, visible).map((template) => (
               <article className="template" key={template.id} data-frame={template.frame} style={template.palette ? { "--template-accent": template.palette } as CSSProperties : undefined}>
                 <button className="template-media" type="button" onClick={() => choose(template)} aria-label={`${t.useDesign}: ${template.title[locale]}`}>
-                  <Image src={template.image} alt="" fill sizes="(max-width: 600px) 100vw, (max-width: 900px) 48vw, 370px" unoptimized />
+                  <Image src={template.image} alt="" fill sizes="(max-width: 600px) 100vw, (max-width: 900px) 48vw, 370px" loading="lazy" />
                   <span className="template-frame" aria-hidden="true" />
                   <span className={template.premium ? "template-price is-premium" : "template-price"}>{template.premium && <Crown size={13} />}{template.premium ? t.premium : t.free}</span>
                 </button>
@@ -319,6 +319,13 @@ export default function Home({ locale }: { locale: Locale }) {
         <div className="shell footer-inner">
           <Link className="brand" href={pathname}><span className="brand-symbol"><Gift size={20} /></span><span>Tabrik<span>Uz</span></span></Link>
           <div className="footer-links">
+            {locale === "uz" && <>
+              <Link href="/bayramlar/yangi-yil">Yangi yil tabriklari</Link>
+              <Link href="/bayramlar/navroz">Navro‘z tabriklari</Link>
+              <Link href="/bayramlar/hayit">Hayit tabriklari</Link>
+              <Link href="/bayramlar/tugilgan-kun">Tug‘ilgan kun tabriklari</Link>
+              <Link href="/bayramlar/toy">To‘y tabriklari</Link>
+            </>}
             {miniApp && <a href={miniApp} target="_blank" rel="noreferrer">{p.telegram}</a>}
             <Link href={locale === "uz" ? "/privacy" : `/privacy?lang=${locale}`}>{t.terms}</Link>
             {account?.admin && <a href={`/admin?lang=${locale}`}>{t.admin}</a>}

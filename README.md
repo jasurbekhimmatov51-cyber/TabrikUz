@@ -125,3 +125,27 @@ npm run start
 ```
 
 Brauzerda shablon tanlash, matn tahriri, PNG va video faylini yuklash, ulashish URL manzili, Premium oynasi va til almashtirishni tekshiring. Integratsiyalar sozlangach, Google sessiyasi, foydalanuvchi saqlovlari va admin statistikasi, Telegram ishga tushirish ma’lumoti, Payme sandbox Merchant API callback hamda AdSense tasdiqlangan blokini mos hisoblarda tekshiring.
+
+## Qidiruv tizimlariga qo‘shish
+
+`public/sitemap.xml` bosh sahifa, maxfiylik sahifasi, uch til yo‘li va beshta bayram sahifasini sanab beradi. `public/robots.txt` qidiruv robotlariga saytni ko‘rishga ruxsat beradi va sitemap manzilini ko‘rsatadi. Qidiruv tizimlari indekslash vaqtini o‘zlari belgilaydi; sitemap yuborish yuqori o‘rinni kafolatlamaydi.
+
+### Google Search Console
+
+1. [Google Search Console](https://search.google.com/search-console/) xizmatida **URL prefix** property yarating va `https://tabriklar.vercel.app/` manzilini kiriting.
+2. **HTML tag** tasdiqlash usulini tanlang. Meta teg ichidagi `content` qiymatini Vercel loyihasining **Settings → Environment Variables** bo‘limida `GOOGLE_SITE_VERIFICATION` nomi bilan, **Production** muhitiga kiriting. Faqat qiymatni saqlang, to‘liq meta tegni emas.
+3. Production deploymentni yangilang va Search Console’da **Verify** tugmasini bosing.
+4. **Sitemaps** bo‘limiga `sitemap.xml` yuboring. **URL inspection** yordamida bosh sahifa va bayram sahifalarini tekshirib, indexing so‘rovini yuboring.
+
+Google HTML-file tasdiqlash varianti ham avvaldan `public/google7e71c4ef778636ab.html` ichida mavjud. Search Console boshqa fayl nomini bersa, o‘sha faylni `public/` ichiga qo‘shing.
+
+### Yandex Webmaster
+
+1. [Yandex Webmaster](https://webmaster.yandex.com/) xizmatida sayt qo‘shib, `https://tabriklar.vercel.app/` manzilini kiriting.
+2. **HTML tag** tasdiqlash turini tanlang va meta teg ichidagi `content` qiymatini Vercel **Production Environment Variables** bo‘limida `YANDEX_SITE_VERIFICATION` nomi bilan saqlang.
+3. Production deploymentni yangilang va Yandex’da tasdiqlang.
+4. **Indexing → Sitemap files** bo‘limida `https://tabriklar.vercel.app/sitemap.xml` yuboring. Indeks holatini Webmaster panelidan kuzating.
+
+### Vercel Analytics
+
+Next.js layout’iga `@vercel/analytics` qo‘shilgan. Vercel’da **Project → Analytics** bo‘limini ochib **Web Analytics**’ni yoqing. Vercel Hobby rejasi Analytics uchun bepul quota taklif qiladi; loyihangizdagi limit va shartlarni panelda ko‘ring. Sozlangach, tashriflar va sahifalar statistikasi shu bo‘limda ko‘rinadi.

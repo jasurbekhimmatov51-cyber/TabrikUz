@@ -303,13 +303,13 @@
   position: absolute;
   z-index: -2;
   inset: 0 0 17%;
-  background-position: center 38%;
-  background-size: cover;
 }
 
-.card[data-frame="poster"] .cardImage,
-.card[data-frame="ribbon"] .cardImage {
-  background-position: center 22%;
+.cardImage img { object-fit: cover; object-position: center 38%; }
+
+.card[data-frame="poster"] .cardImage img,
+.card[data-frame="ribbon"] .cardImage img {
+  object-position: center 22%;
 }
 
 .cardText {
@@ -361,7 +361,7 @@
   right: 10px;
   bottom: 12px;
   left: 10px;
-  font-size: 0.74rem;
+  font-size: 0.66rem;
   font-weight: 650;
   letter-spacing: 0.075em;
 }

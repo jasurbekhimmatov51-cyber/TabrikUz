@@ -91,7 +91,7 @@ function Greeting({ card }: { card: OpenCloudCard }) {
       {card.photoUrl && (
         // The image comes from the private Supabase bucket via a short-lived URL.
         // eslint-disable-next-line @next/next/no-img-element
-        <img className={styles.photo} alt={t.title} src={card.photoUrl} referrerPolicy="no-referrer" />
+        <img className={styles.photo} alt={t.title} src={card.photoUrl} width={1200} height={900} loading="lazy" referrerPolicy="no-referrer" />
       )}
       {(card.musicUrl || card.voiceUrl) && (
         <section className={styles.media}>
@@ -112,6 +112,7 @@ function Greeting({ card }: { card: OpenCloudCard }) {
           ))}
         </section>
       )}
+      <p className={styles.attribution}>TabrikUz bilan yaratilgan · <Link href={languagePath(card.locale)}>tabriklar.vercel.app</Link></p>
       <Link href={languagePath(card.locale)} className={styles.primary}><Gift size={18} aria-hidden="true" />{t.newGreeting}</Link>
     </div>
   );

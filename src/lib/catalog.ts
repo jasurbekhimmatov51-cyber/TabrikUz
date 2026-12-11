@@ -53,7 +53,7 @@ const signatureTemplates: Template[] = [
     subtitle: { uz: "Minnatdorchilik", en: "Gratitude", ru: "Благодарность" },
   },
   {
-    id: "winter", category: "holiday", image: "/art/winter.webp", premium: true,
+    id: "winter", category: "holiday", image: "/art/winter.webp",
     title: { uz: "Yangi yil sehri", en: "New Year magic", ru: "Новогоднее волшебство" },
     subtitle: { uz: "Yangi yil", en: "New Year", ru: "Новый год" },
   },

@@ -170,6 +170,9 @@
   object-fit: contain;
 }
 
+.attribution { margin: .25rem 0 0; color: #c8bacf; font-size: .78rem; text-align: center; }
+.attribution a { color: #ffce8c; text-decoration: underline; text-underline-offset: 3px; }
+
 .media, .wishes { padding: 1.25rem; }
 .media { display: grid; gap: 1rem; }
 .media p { color: #ffce8c; font-weight: 750; margin: 0 0 .5rem; }

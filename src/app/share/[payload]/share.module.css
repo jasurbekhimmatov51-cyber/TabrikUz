@@ -1,0 +1,18 @@
+.page { min-height: 100vh; display: flex; flex-direction: column; align-items: center; gap: 1.25rem; padding: 2rem 1rem 4rem; color: #fff6e7; background: radial-gradient(ellipse at 50% 15%, #473052 0, #170f20 65%); }
+.brand { display: inline-flex; align-items: center; gap: .55rem; color: #fff6e7; font-size: 1.2rem; font-weight: 850; text-decoration: none; }
+.brand > span:first-child { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border: 1px solid #f4c9827a; border-radius: 13px; color: #ffce8c; }
+.brand > span:last-child { color: #ffce8c; }
+.card { width: min(100%, 560px); overflow: hidden; border: 1px solid #ffce8c75; border-radius: 22px; background: #1d1424; box-shadow: 0 24px 80px #0008; }
+.art { position: relative; display: grid; min-height: min(75vh, 700px); aspect-ratio: 4 / 5; place-items: center; isolation: isolate; padding: 2rem; overflow: hidden; }
+.image { z-index: -2; object-fit: cover; }
+.shade { position: absolute; z-index: -1; inset: 0; background: linear-gradient(180deg,#10091b38 0%,#160d22b8 52%,#160d22f2 100%); }
+.cardContent { display: grid; justify-items: center; gap: .8rem; width: 100%; text-align: center; overflow-wrap: anywhere; white-space: pre-wrap; }
+.cardContent svg { color: #ffce8c; }
+.cardContent p { margin: 0; color: #ffce8c; font-size: .86rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.cardContent h1 { margin: .1rem 0; font: 600 clamp(2rem, 8vw, 3.7rem)/1.05 Georgia,serif; }
+.cardContent blockquote { max-width: 38ch; margin: .6rem 0; font: 500 clamp(1rem, 4.2vw, 1.4rem)/1.55 Georgia,serif; }
+.cardContent strong { color: #ffce8c; }
+.mark { position: absolute; right: 1rem; bottom: .9rem; left: 1rem; color: #fff2d7; font-size: .7rem; font-weight: 750; letter-spacing: .055em; text-align: center; }
+.attribution { margin: 0; color: #c8bacf; font-size: .8rem; text-align: center; }
+.attribution a { color: #ffce8c; text-underline-offset: 3px; }
+.action { display: inline-flex; justify-content: center; padding: .85rem 1.2rem; border: 1px solid #ffd27e; border-radius: 999px; color: #22182b; background: #ffd27e; font-weight: 800; text-decoration: none; }
