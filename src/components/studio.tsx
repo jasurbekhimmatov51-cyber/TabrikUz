@@ -413,7 +413,8 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
     if(!file)return
     try{
       if(navigator.canShare?.({files:[file]})){
-        await navigator.share({files:[file],text:message})
+        await navigator.share({files:[file],text:separateVoice&&hasMessage&&!locked&&shareReady?shareLink():message})
+        if(separateVoice&&hasMessage&&!locked&&shareReady)created()
         announce("Ovoz ulashildi!")
       }else{
         downloadGreeting(file,file.name)
@@ -434,7 +435,8 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
     music: files.music ?? initial?.musicUrl,
     voice: files.voice ?? initial?.voiceUrl,
   }
-  const needsCloud = Boolean(!readonly && (Object.keys(attachments).length || opensAt || collaborative))
+  const separateVoice=Boolean(cloudAvailable===false && attachments.voice && !attachments.photo && !attachments.music)
+  const needsCloud = Boolean(!readonly && ((Object.keys(attachments).length && !separateVoice) || opensAt || collaborative))
   const shareReady = Boolean(!needsCloud || cloud)
   const hasMessage = Boolean(message.trim())
 
@@ -896,7 +898,7 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
               <details className={styles.details}>
                 <summary>{extra.media} · 🎙 Ovoz yozish</summary>
                 {(!supportsVoice||micNotice)&&<p className={styles.notice} role="status">Mikrofon ochilmadi. ♫ Musiqa yoki tayyor audio-tilak bilan davom eting.</p>}
-                {cloudAvailable===false&&<p className={styles.notice}>Hozir fayllar havolaga qo‘shilmaydi. Ovoz yozib uni alohida yuboring yoki ovozli 3D videoni yuklang. Oddiy havola uchun fayllarni olib tashlang.</p>}
+                {cloudAvailable===false&&<p className={styles.notice}>Hozir fayllar havolaga qo‘shilmaydi. Ovozni alohida fayl sifatida yoki 3D video bilan yuboring. Oddiy havola uchun surat va musiqa fayllarini olib tashlang.</p>}
                 {attachments.voice&&<button className={styles.primary} type="button" onClick={()=>void sendVoice()}>Ovozni yuborish / yuklash</button>}
                 <div className={styles.media}>
                   <p className={styles.help}>{extra.limit}</p>
@@ -988,6 +990,8 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
             </div>
             {shareOpen && hasMessage && (
               <div className={styles.sharing}>
+                {separateVoice&&<p>Havolada ovoz yo‘q. “Ovozni yuborish” orqali audio fayl va havolani birga yuborib ko‘ring. Ayrim ilovalar faqat faylni oladi.</p>}
+                {separateVoice&&<button className={styles.secondary} type="button" onClick={()=>void sendVoice()}>Ovozni yuborish</button>}
                 {shareReady&&<input className={styles.link} aria-label="Tabrik havolasi" readOnly onFocus={e=>e.target.select()} value={shareLink()}/>}
                 <button type="button" className={styles.secondary} disabled={busy!==null||locked||!hasMessage} onClick={()=>void saveStory()}>Stories · PNG 9:16</button>
                 <button type="button" className={styles.secondary} disabled={!hasMessage || !shareReady || busy !== null} onClick={() => void copyLink()}><Copy size={15} aria-hidden="true" /> {text.copy}</button>

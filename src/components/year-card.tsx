@@ -37,7 +37,9 @@ function paint(canvas:HTMLCanvasElement,lines:string[],theme:number){
       row+=(row?" ":"")+word
     }
     rows.push(row)
-    rows.forEach((t,j)=>c.fillText(t,540,y+24+(j-(rows.length-1)/2)*57,865))
+    const step=Math.min(57,164/rows.length)
+    c.font=Math.min(48,Math.floor(step*.85))+"px Georgia"
+    rows.forEach((t,j)=>c.fillText(t,540,y+24+(j-(rows.length-1)/2)*step,865))
   })
   c.fillStyle=gold;c.font="italic 36px Georgia";c.fillText("TabrikUz",540,1230)
 }

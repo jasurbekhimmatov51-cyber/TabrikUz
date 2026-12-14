@@ -82,6 +82,7 @@ export function useTune() {
 export const spoken=["","Bayramingiz muborak! Sizga baxt, sog‘lik va omad tilayman!","Yangi yilingiz muborak! Orzularingiz ro‘yobga chiqsin!"]
 export function SpokenWish({index}:{index:number}){
   const [fallback,show]=useState(false)
+  useEffect(()=>{if("speechSynthesis" in window)window.speechSynthesis.getVoices()},[])
   useEffect(()=>()=>{if("speechSynthesis" in window)window.speechSynthesis.cancel()},[])
   if(!spoken[index])return null
   function play(){
@@ -90,14 +91,14 @@ export function SpokenWish({index}:{index:number}){
       const utterance=new SpeechSynthesisUtterance(spoken[index])
       utterance.lang="uz-UZ"
       const voice=synth.getVoices().find(v=>v.lang.startsWith("uz"))
-      if(!voice){show(true);return}
-      utterance.voice=voice
+      if(voice)utterance.voice=voice
+      else show(true)
       utterance.onerror=()=>show(true)
       synth.cancel();synth.speak(utterance)
     } catch{show(true)}
   }
   return <div><button type="button" className={css.launch} onClick={play}>▶ Audio-tilak</button>
-    {fallback&&<p role="status">O‘zbekcha ovoz topilmadi. {spoken[index]} ♫ Musiqani yoqishingiz mumkin.</p>}</div>
+    {fallback&&<p role="status">Ovoz qurilmaga bog‘liq. {spoken[index]} ♫ Musiqani yoqishingiz mumkin.</p>}</div>
 }
 export function surprise(raw:unknown) {
   return raw==="gift" || raw==="letter" ? raw : "none"
