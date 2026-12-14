@@ -624,3 +624,17 @@
   outline: 2px solid #ffcd87;
   outline-offset: 3px;
 }
+
+.header{position:sticky;top:0;z-index:8;background:#191126f7;padding:10px 0;flex-wrap:wrap}
+.header .secondary{margin-left:auto;min-height:42px}
+.header .secondary[aria-pressed=true]{background:#674360;color:#fff0cf}
+.pick,.link,.notice{width:100%;border-radius:12px;background:#38213e;border:1px solid #775373;color:#fcebea;padding:12px;line-height:1.5;overflow-wrap:anywhere}
+.pick{text-align:left;cursor:pointer;margin:6px 0}
+.pick b{display:block;color:#ffd79c}
+.pick:hover,.pick:focus-visible{border-color:#ffdda9}
+.link{font-size:16px;min-width:0}
+.sharing button{white-space:normal;min-height:44px;max-width:100%}
+.notice{font-size:.9rem}
+.status{position:sticky;bottom:4px;z-index:4}
+.status p{background:#25162f;padding:10px;border-radius:12px}
+@media(max-width:550px){.heading{max-width:42%}.heading h2{font-size:14px}.headingIcon{display:none}.header{gap:5px}.header .secondary{padding:6px;font-size:12px}.sharing button{flex:1 1 128px}}

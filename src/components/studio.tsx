@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { count, useTune, spoken, SpokenWish } from "./festive"
+import { story } from "./year-card"
 import Image from "next/image"
 import { Check, Copy, Download, Film, ImageIcon, LockKeyhole, Mic, QrCode, Save, Send, Share2, Sparkles, Square, X } from "lucide-react"
 import {
@@ -28,7 +30,18 @@ export type GreetingTemplate = {
   frame?: string
 }
 
+const wishBank = [
+  ["Samimiy", "Yaxshi kunlarimni yanada yorqin qilganing uchun rahmat. Sen ham har tong o‘zingni shunday aziz his qilib uyg‘on!"],
+  ["Hazil", "Omading telefoningga o‘xshasin — hech qachon qo‘lingdan tushmasin! Quvvati esa doim 100% bo‘lsin!"],
+  ["Qisqa", "Qalbing tinch, yo‘ling yorug‘, kulging doimiy bo‘lsin!"],
+  ["Rasmiy", "Sizni chin dildan tabriklayman. Sizga mustahkam sog‘lik, oilaviy farovonlik va ishlaringizda ulkan yutuqlar tilayman."],
+  ["Do‘stona", "Hali birga ko‘radigan shaharlarimiz, eslab kuladigan voqealarimiz ko‘p bo‘lsin!"],
+  ["Ilhom", "Bugun orzu deb yozganlaringni bir kun kundaligingga xotira deb yozgin."],
+]
 export type SharedGreeting = {
+  reveal?: string
+  sound?: boolean
+  wish?: number
   templateId: string
   recipient: string
   sender: string
@@ -97,7 +110,7 @@ const words = {
     image: "Rasm",
     video: "3D video",
     download: "Yuklab olish",
-    share: "Ulashish",
+    share: "Havola yaratish va ulashish",
     copy: "Havolani nusxalash",
     saved: "Tabrik saqlandi.",
     save: "Saqlash",
@@ -298,7 +311,7 @@ function makeShareLink(greeting: SharedGreeting, locale: Locale) {
     r: greeting.recipient,
     s: greeting.sender,
     m: greeting.message,
-    l: locale,
+    l: locale, x:greeting.reveal, b:greeting.sound?1:0, w:greeting.wish,
     ...(greeting.activity ? { a: greeting.activity } : {}),
   })))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
   return new URL(`/share/${sharePayload}`, window.location.origin).toString()
@@ -369,6 +382,51 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
   const mounted = useRef(false)
   const micOpening = useRef(false)
   const currentAttachments = useRef<Attachments>({})
+  const [reveal,setReveal]=useState("none")
+  const [sound,setSound]=useState(true)
+  const [wish,setWish]=useState(0)
+  const tune=useTune()
+  const lastCounted=useRef("")
+  const [cloudAvailable,availabilitySet]=useState<boolean|null>(null)
+  const [micNotice,notice]=useState(false)
+  function chooseWish(index:number){
+    setMessage(wishBank[index][1])
+    setSource(null)
+  }
+  function randomWish(){
+    const current=wishBank.findIndex(([,m])=>m===message)
+    const n=Math.floor(Math.random()*(wishBank.length-(current>=0?1:0)))
+    chooseWish(current>=0&&n>=current?n+1:n)
+  }
+  function created(){
+    const key=JSON.stringify([message,recipient,sender,template.id,reveal,sound,wish])
+    if(!readonly&&lastCounted.current!==key){lastCounted.current=key;count("created")}
+  }
+  function micFallback(){
+    notice(true)
+    setSound(true)
+    if(!tune.playing)void tune.toggle()
+    announce(extra.microphone,true)
+  }
+  async function sendVoice(){
+    const file=attachments.voice
+    if(!file)return
+    try{
+      if(navigator.canShare?.({files:[file]})){
+        await navigator.share({files:[file],text:message})
+        announce("Ovoz ulashildi!")
+      }else{
+        downloadGreeting(file,file.name)
+        announce("Ovoz yuklandi. Uni tabrik bilan birga yuboring.")
+      }
+    }catch{announce("Ovoz yuborilmadi. Audio pleerdan yuklab ko‘ring.",true)}
+  }
+  async function saveStory(){
+    setBusy("image")
+    try{await story(artwork);created();announce("Stories rasmi yuklandi!")}
+    catch{announce(text.exportError,true)}
+    finally{setBusy(null)}
+  }
   const locked = Boolean(template.premium) && !canUsePremium
   const artwork: CardArtwork = {
     image: files.photo ?? initial?.photoUrl ?? template.image,
@@ -408,6 +466,7 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
     void fetch("/api/status", { signal: control.signal })
       .then((response) => response.ok ? response.json() : null)
       .then((availability) => {
+        if(availability)availabilitySet(Boolean(availability.analytics))
         if (availability?.ai === "openai" || availability?.ai === "gemini") setProvider(availability.ai)
       })
       .catch(() => {})
@@ -427,7 +486,8 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
   useEffect(() => {
     setCloud(null)
     setQr("")
-  }, [recipient, sender, message, activity, opensAt, collaborative, attachments])
+    setStatus("")
+  }, [recipient, sender, message, activity, opensAt, collaborative, attachments, reveal, sound, wish])
 
   function announce(nextStatus: string, failed = false) {
     setStatus(nextStatus)
@@ -500,6 +560,7 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
         downloadGreeting(blob, `${filename}.${extension}`)
         track("video_download", locale, template.category)
       }
+      created()
       announce(text.done)
     } catch {
       announce(text.exportError, true)
@@ -509,7 +570,7 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
   }
 
   function shareLink() {
-    if (cloud) return new URL(`/g/${cloud.id}`, window.location.origin).href
+    if (cloud) return new URL(`/g/${cloud.id}?reveal=${reveal}&sound=${sound?1:0}&wish=${wish}`, window.location.origin).href
     if (readonly && /^\/g\/[a-z0-9_-]+$/i.test(window.location.pathname)) {
       return new URL(window.location.pathname, window.location.origin).href
     }
@@ -518,7 +579,7 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
       recipient: recipient.trim(),
       sender: sender.trim(),
       message: message.trim(),
-      activity: activity || undefined,
+      reveal, sound, wish, activity: activity || undefined,
     }, locale)
   }
 
@@ -559,7 +620,7 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
 
   async function recordVoice() {
     if (!supportsVoice) {
-      announce(extra.unsupportedRecording, true)
+      micFallback()
       return
     }
     if (mic.current) {
@@ -567,6 +628,8 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
       return
     }
     if (micOpening.current) return
+    if(tune.playing)void tune.toggle()
+    notice(false)
     micOpening.current = true
     let stream: MediaStream | undefined
     try {
@@ -588,7 +651,7 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
         if (!mounted.current) return
         setRecording(false)
         if (!chunks.length) {
-          announce(extra.microphone, true)
+          micFallback()
           return
         }
         const type = mime.split(";")[0]
@@ -601,7 +664,7 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
         mic.current = null
         if (mounted.current) {
           setRecording(false)
-          announce(extra.microphone, true)
+          micFallback()
         }
       }
       recorder.start()
@@ -610,7 +673,7 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
       announce("")
     } catch {
       stream?.getTracks().forEach((track) => track.stop())
-      announce(extra.microphone, true)
+      micFallback()
     } finally {
       micOpening.current = false
     }
@@ -648,6 +711,7 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
       if (typeof result.id !== "string" || !/^[a-z0-9_-]{22}$/i.test(result.id)) throw new Error("Invalid cloud link.")
       setCloud({ id: result.id, inviteToken: typeof result.inviteToken === "string" ? result.inviteToken : undefined })
       setQr("")
+      created()
       announce(extra.created)
     } catch {
       announce(extra.cloudError, true)
@@ -675,9 +739,10 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
       return
     }
     try {
+      created()
       const { default: QRCode } = await import("qrcode")
       setQr(await QRCode.toDataURL(shareLink(), { width: 640, errorCorrectionLevel: "L" }))
-      announce("")
+      announce("QR-kod tayyor!")
     } catch {
       announce(extra.qrError, true)
     }
@@ -686,6 +751,7 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
   async function copyLink() {
     announce("")
     try {
+      created()
       await copyText(shareLink(), dialog.current)
       announce(text.copied)
       track("card_shared", locale, template.category)
@@ -700,7 +766,9 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
       return
     }
     try {
+      created()
       await navigator.share({ title, text: text.shareText, url: shareLink() })
+      announce("Havola ulashildi!")
       track("card_shared", locale, template.category)
     } catch (caught) {
       if (!(caught instanceof DOMException && caught.name === "AbortError")) announce(text.shareError, true)
@@ -708,7 +776,8 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
   }
 
   function shareTelegram() {
-    openTelegramShare(shareLink(), text.shareText)
+    created()
+    try{openTelegramShare(shareLink(), text.shareText);announce("Telegram uchun havola tayyor!")}catch{announce(text.shareError,true);return}
     track("card_shared", locale, template.category)
   }
 
@@ -753,6 +822,7 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
             <span className={styles.headingIcon}><Sparkles size={20} aria-hidden="true" /></span>
             <h2 id={titleId}>{readonly ? text.shared : text.studio}</h2>
           </div>
+          <button type="button" className={styles.secondary} disabled={recording} aria-pressed={tune.playing} onClick={()=>void tune.toggle()}>{tune.error?"Audio mavjud emas":tune.playing?"♫ O‘chirish":"♫ "+extra.music}</button>
           <button type="button" className={styles.close} onClick={close} disabled={busy !== null} aria-label={text.close} autoFocus>
             <X size={21} aria-hidden="true" />
           </button>
@@ -790,6 +860,29 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
                 <span>{source ? (source === "template" ? text.templateSource : text.aiSource) : ""}</span>
                 <span>{message.length}/{maxMessage}</span>
               </div>
+              <button type="button" className={styles.primary} disabled={busy!==null} onClick={randomWish}><Sparkles size={16}/> Tasodifiy zo‘r tilak</button>
+              <details className={styles.details}>
+                <summary>Yangi tilaklar · 6 ta</summary>
+                {wishBank.map(([style,line],i)=><button key={style} className={styles.pick} disabled={busy!==null} onClick={()=>chooseWish(i)} type="button"><b>{style}</b>{line}</button>)}
+              </details>
+              <label>Sirli ochilish
+                <select value={reveal} disabled={busy!==null} onChange={e=>setReveal(e.target.value)}>
+                  <option value="none">Darhol ko‘rsatish</option><option value="gift">🎁 Sovg‘a qutisi</option><option value="letter">✉ Konvert</option>
+                </select>
+              </label>
+              <label>Bayramona musiqa
+                <select value={sound?"1":"0"} onChange={e=>setSound(e.target.value==="1")}>
+                  <option value="1">{reveal==="none"?"Musiqa tugmasi bilan":"Sovg‘a ochilganda yoqish"}</option>
+                  <option value="0">O‘chiq boshlash</option>
+                </select>
+              </label>
+              <label>Tayyor audio-tilak · qurilma ovozi
+                <select value={wish} onChange={e=>setWish(Number(e.target.value))}>
+                  <option value={0}>Tanlanmagan</option>
+                  {spoken.slice(1).map((line,i)=><option key={line} value={i+1}>{line}</option>)}
+                </select>
+              </label>
+              <SpokenWish index={wish}/>
               <label>{extra.activity}
                 <select value={activity} disabled={busy !== null} onChange={(event) => {
                   const next = event.target.value
@@ -801,7 +894,10 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
                 </select>
               </label>
               <details className={styles.details}>
-                <summary>{extra.media}</summary>
+                <summary>{extra.media} · 🎙 Ovoz yozish</summary>
+                {(!supportsVoice||micNotice)&&<p className={styles.notice} role="status">Mikrofon ochilmadi. ♫ Musiqa yoki tayyor audio-tilak bilan davom eting.</p>}
+                {cloudAvailable===false&&<p className={styles.notice}>Hozir fayllar havolaga qo‘shilmaydi. Ovoz yozib uni alohida yuboring yoki ovozli 3D videoni yuklang. Oddiy havola uchun fayllarni olib tashlang.</p>}
+                {attachments.voice&&<button className={styles.primary} type="button" onClick={()=>void sendVoice()}>Ovozni yuborish / yuklash</button>}
                 <div className={styles.media}>
                   <p className={styles.help}>{extra.limit}</p>
                   {mediaFields.map((field) => (
@@ -886,12 +982,14 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
                 {locked ? <LockKeyhole size={15} /> : <Film size={16} />}
                 {busy === "video" ? `${Math.round(progress * 100)}%` : text.video}
               </button>
-              <button type="button" className={styles.secondary} onClick={() => setShareOpen((open) => !open)} aria-expanded={shareOpen} disabled={!hasMessage || locked || busy !== null}>
+              <button type="button" className={styles.secondary} onClick={() => {if(!shareOpen&&shareReady)created();setShareOpen(!shareOpen)}} aria-expanded={shareOpen} disabled={!hasMessage || locked || busy !== null || recording}>
                 <Share2 size={15} aria-hidden="true" /> {text.share}
               </button>
             </div>
-            {shareOpen && (
+            {shareOpen && hasMessage && (
               <div className={styles.sharing}>
+                {shareReady&&<input className={styles.link} aria-label="Tabrik havolasi" readOnly onFocus={e=>e.target.select()} value={shareLink()}/>}
+                <button type="button" className={styles.secondary} disabled={busy!==null||locked||!hasMessage} onClick={()=>void saveStory()}>Stories · PNG 9:16</button>
                 <button type="button" className={styles.secondary} disabled={!hasMessage || !shareReady || busy !== null} onClick={() => void copyLink()}><Copy size={15} aria-hidden="true" /> {text.copy}</button>
                 <button type="button" className={styles.secondary} disabled={!hasMessage || !shareReady || busy !== null} onClick={shareTelegram}><Send size={15} aria-hidden="true" /> Telegram</button>
                 <button type="button" className={styles.secondary} disabled={!hasMessage || !shareReady || busy !== null} onClick={() => void generateQr()} aria-expanded={Boolean(qr)}><QrCode size={15} aria-hidden="true" /> {extra.qr}</button>
@@ -910,7 +1008,7 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
                 {!readonly && (
                   <details className={`${styles.details} ${styles.schedule}`} open={needsCloud || undefined}>
                     <summary>{extra.cloud}</summary>
-                    {!signedIn ? (
+                    {cloudAvailable===false?<p>Bulut xizmati ulanmagan. Fayl, vaqt va jamoaviy rejimni olib tashlab oddiy havola yarating.</p>:!signedIn ? (
                       <p>{extra.required} {onSignIn
                         ? <button type="button" className={styles.secondary} onClick={onSignIn}>{extra.signIn}</button>
                         : extra.unavailable}</p>

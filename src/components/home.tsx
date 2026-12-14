@@ -1,5 +1,7 @@
 "use client";
 
+import { Totals } from "./festive";
+import { YearCard } from "./year-card";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -44,6 +46,15 @@ export default function Home({ locale }: { locale: Locale }) {
   const [siteBanner, setSiteBanner] = useState("");
   const [premiumPriceUzs, setPremiumPriceUzs] = useState(10000);
   const [studio, setStudio] = useState<StudioState | null>(null);
+  useEffect(() => {
+    const params = new URLSearchParams(location.hash.slice(1));
+    if (!params.has("reply")) return;
+    const template = designs.find(t => t.id === params.get("reply") && !t.premium) ?? designs.find(t => !t.premium);
+    if (!template) return;
+    setStudio({template,initial:{templateId:template.id,recipient:(params.get("to") || "").slice(0,70),
+      sender:(params.get("from") || "").slice(0,70),message:""}});
+    history.replaceState(history.state,"",location.pathname + location.search);
+  },[designs]);
   const [premium, setPremium] = useState(false);
   const [dialog, setDialog] = useState<"account" | null>(null);
   const [party, setParty] = useState<"cake" | "game" | null>(null);
@@ -254,6 +265,7 @@ export default function Home({ locale }: { locale: Locale }) {
                 <button type="button" className="button button-gold" onClick={() => choose(designs[0])}><Sparkles size={19} />{t.create}</button>
                 <a className="button button-outline" href="#shablonlar"><LayoutGrid size={17} />{t.viewDesigns}</a>
               </div>
+              <YearCard />
               <div className="hero-formats" data-reveal>
                 <span><ImageDown size={16} />{t.downloadMedia}</span><span aria-hidden="true" className="format-dot" />
                 <span><Send size={15} />{t.shareTelegram}</span>
@@ -338,6 +350,7 @@ export default function Home({ locale }: { locale: Locale }) {
         </section>
       </main>
 
+      <div className="shell"><Totals /></div>
       <footer className="site-footer">
         <div className="shell footer-inner">
           <Link className="brand" href={pathname}><span className="brand-symbol"><Gift size={20} /></span><span>Tabrik<span>Uz</span></span></Link>

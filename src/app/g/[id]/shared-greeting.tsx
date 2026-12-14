@@ -1,8 +1,9 @@
 "use client";
+import { Reveal } from "@/components/festive";
 
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { AudioLines, Clock, Gift, Heart, LockKeyhole, Music, Send, Sparkles } from "lucide-react";
+import { AudioLines, Clock, Gift, Heart, LockKeyhole, Send, Sparkles } from "lucide-react";
 import { PartyActivity } from "@/components/party-experiences";
 import { languagePath, templates, type Locale } from "@/lib/catalog";
 import type { CloudCardView, OpenCloudCard } from "@/lib/cloud-cards";
@@ -93,9 +94,9 @@ function Greeting({ card }: { card: OpenCloudCard }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img className={styles.photo} alt={t.title} src={card.photoUrl} width={1200} height={900} loading="lazy" referrerPolicy="no-referrer" />
       )}
-      {(card.musicUrl || card.voiceUrl) && (
+      {card.voiceUrl && (
         <section className={styles.media}>
-          {card.musicUrl && <div><p><Music size={18} aria-hidden="true" />{t.music}</p><audio src={card.musicUrl} controls preload="metadata" aria-label={t.music} /></div>}
+          
           {card.voiceUrl && <div><p><AudioLines size={18} aria-hidden="true" />{t.voice}</p><audio src={card.voiceUrl} controls preload="metadata" aria-label={t.voice} /></div>}
         </section>
       )}
@@ -196,7 +197,7 @@ export function CloudReceiver({ id }: { id: string }) {
           <Countdown seconds={seconds} locale={locale} />
         </section>
       ) : (
-        <Greeting card={view.card} />
+        <Reveal cloud card={view.card}><Greeting card={view.card} /></Reveal>
       )}
     </Shell>
   );

@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/festive";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -7,7 +8,7 @@ import { templates, type Locale } from "@/lib/catalog";
 import { siteOrigin } from "@/lib/seo";
 import styles from "./share.module.css";
 
-type Greeting = { templateId: string; recipient: string; sender: string; message: string; locale: Locale };
+type Greeting = { templateId: string; recipient: string; sender: string; message: string; locale: Locale; wish:number; mode: string; sound: boolean };
 function decode(payload: string): Greeting | null {
   if (!/^[A-Za-z0-9_-]{1,9000}$/.test(payload)) return null;
   try {
@@ -22,7 +23,7 @@ function decode(payload: string): Greeting | null {
     if (typeof templateId !== "string" || !/^[a-z0-9_-]{1,80}$/i.test(templateId) ||
       typeof recipient !== "string" || recipient.length > 70 || typeof sender !== "string" || sender.length > 70 ||
       typeof message !== "string" || !message.trim() || message.length > 440 || !templates.some((t) => t.id === templateId)) return null;
-    return { templateId, recipient, sender, message, locale: locale === "ru" || locale === "en" ? locale : "uz" };
+    return { wish:fields.w===1||fields.w===2?fields.w:0, mode: fields.x==="gift" || fields.x==="letter" ? fields.x : "none", sound: fields.b===1, templateId, recipient, sender, message, locale: locale === "ru" || locale === "en" ? locale : "uz" };
   } catch { return null; }
 }
 
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: { params: Promise<{ payload: 
   if (!greeting) return { title: "TabrikUz — Quvonchni ulashing!" };
   const template = templates.find(({ id }) => id === greeting.templateId)!;
   const title = greeting.recipient ? `${greeting.recipient} uchun maxsus tabrik | TabrikUz` : `${template.title[greeting.locale]} | TabrikUz`;
-  const description = greeting.message.trim().replace(/\s+/g, " ").slice(0, 180);
+  const description = greeting.mode !== "none" ? "Sizga sirli tabrik keldi!" : greeting.message.trim().replace(/\s+/g, " ").slice(0, 180);
   const image = new URL(template.image, siteOrigin).href;
   return {
     title, description, robots: { index: false, follow: false },
@@ -51,6 +52,7 @@ export default async function SharedGreetingPage({ params }: { params: Promise<{
   return (
     <main className={styles.page} lang={greeting.locale}>
       <Link href="/" className={styles.brand}><span><Gift size={19} aria-hidden="true" /></span>Tabrik<span>Uz</span></Link>
+      <Reveal card={greeting} wish={greeting.wish} mode={greeting.mode} sound={greeting.sound}>
       <article className={styles.card}>
         <div className={styles.art}>
           <Image src={template.image} alt="" fill sizes="(max-width: 620px) 92vw, 520px" priority className={styles.image} />
@@ -65,8 +67,10 @@ export default async function SharedGreetingPage({ params }: { params: Promise<{
           <span className={styles.mark}>TabrikUz bilan yaratilgan</span>
         </div>
       </article>
+      
       <p className={styles.attribution}>TabrikUz bilan yaratilgan · <Link href="/">tabriklar.vercel.app</Link></p>
       <Link className={styles.action} href="/">O‘zingiz ham tabrik yarating</Link>
+    </Reveal>
     </main>
   );
 }
