@@ -394,6 +394,81 @@ const sceneIntro = {
   en: "A SPECIAL GREETING FOR YOU",
 } as const
 
+// Perspective projection with back-face culling and a fixed studio light.
+function drawGiftScene(ctx: CanvasRenderingContext2D, p: number, accent: string) {
+  type Point = [number, number, number]
+  const faces: { points: Point[]; depth: number; color: string; light: number }[] = []
+  function mesh(vertices: Point[], polygons: number[][], center: Point, angle: number, tilt: number, color: string) {
+    const points = vertices.map(([x,y,z]): Point => {
+      const u = x*Math.cos(angle) - z*Math.sin(angle)
+      const v = z*Math.cos(angle) + x*Math.sin(angle)
+      return [center[0]+u, center[1]+y*Math.cos(tilt)-v*Math.sin(tilt), center[2]+v*Math.cos(tilt)+y*Math.sin(tilt)]
+    })
+    for (const polygon of polygons) {
+      const ring = polygon.map(i => points[i])
+      const [a,b,c] = ring
+      const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2]
+      const vx=c[0]-a[0], vy=c[1]-a[1], vz=c[2]-a[2]
+      const x=uy*vz-uz*vy, y=uz*vx-ux*vz, z=ux*vy-uy*vx
+      if (x*a[0]+y*a[1]+z*(a[2]-1550) >= 0) continue
+      const light = (-.5*x-.72*y+.48*z)/Math.hypot(x,y,z)
+      faces.push({points:ring, depth:ring.reduce((sum,v)=>sum+v[2],0)/ring.length, color, light})
+    }
+  }
+  const phase = p*Math.PI*2
+  for(let i=0;i<12;i++) {
+    const t = phase+i*Math.PI/6
+    const r = 12+7*(i%3)
+    mesh([[0,-r*1.6,0],[r,0,0],[0,0,r],[-r,0,0],[0,0,-r],[0,r*1.6,0]],
+      [[0,1,2],[0,2,3],[0,3,4],[0,4,1],[5,2,1],[5,3,2],[5,4,3],[5,1,4]],
+      [(i%2?1:-1)*(474+30*Math.sin(t)), 540*Math.cos(t), 120*Math.sin(t)], phase*3+i, t, i%3?gold:accent)
+  }
+  ctx.save()
+  if(p<.22) {
+    const turn = -.72+p*8
+    const tilt = .31
+    const lift = easeOut(Math.min(1,Math.max(0,(p-.08)/.1)))
+    function box(w:number,h:number,d:number,offset:number,color:string, dx=0, dz=0) {
+      const vertices: Point[] = []
+      for(const z of [-d,d]) for(const y of [-h,h]) for(const x of [-w,w]) vertices.push([x+dx,y,z+dz])
+      mesh(vertices, [[0,2,3,1],[4,5,7,6],[0,1,5,4],[2,6,7,3],[0,4,6,2],[1,3,7,5]],
+        [0,235+offset*Math.cos(tilt)-18*Math.sin(phase*4),offset*Math.sin(tilt)],turn,tilt,color)
+    }
+    function wrapped(size:number,h:number,y:number,color:string) {
+      const half=(size-23)/2
+      for(const i of [-1,0,1]) for(const j of [-1,0,1]) {
+        box(i?half:23,h,j?half:23,y,i*j?color:gold,i*(half+23),j*(half+23))
+      }
+    }
+    wrapped(147,105,0,"#ae4986")
+    wrapped(158,26,-131-120*lift,"#e36ca1")
+    if(lift>0) {
+      const glow=ctx.createRadialGradient(540,760,0,540,760,260*lift)
+      glow.addColorStop(0,"#fff6b6")
+      glow.addColorStop(1,"#ffc96000")
+      ctx.fillStyle=glow
+      ctx.fillRect(280,500,520,520)
+    }
+  }
+  for(const face of faces.sort((a,b)=>a.depth-b.depth)) {
+    ctx.globalAlpha = Math.abs(face.points[0][0])<320 ? Math.min(1,Math.max(0,(.22-p)*25)) : .84
+    ctx.beginPath()
+    for(const [x,y,z] of face.points) {
+      const scale=1550/(1550-z)
+      ctx.lineTo(width/2+x*scale,height/2+y*scale)
+    }
+    ctx.closePath()
+    ctx.fillStyle=face.color
+    ctx.fill()
+    ctx.fillStyle=face.light>.45 ? "rgba(255,255,255,"+((face.light-.45)*.8)+")" : "rgba(33,6,52,"+((.45-face.light)*.46)+")"
+    ctx.fill()
+    ctx.strokeStyle=Math.abs(face.points[0][0])<320 ? face.color : "#fff3cf80"
+    ctx.lineWidth=1.4
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
 function drawVideoFrame(
   context: CanvasRenderingContext2D,
   cover: HTMLImageElement,
@@ -435,6 +510,8 @@ function drawVideoFrame(
   glow.addColorStop(1, `${accent}00`)
   context.fillStyle = glow
   context.fillRect(0, 0, width, 930)
+
+  drawGiftScene(context, p, accent)
 
   const drawIntroScene = () => {
     context.textAlign = "center"

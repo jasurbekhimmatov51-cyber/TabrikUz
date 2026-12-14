@@ -571,3 +571,56 @@
     transition-duration: 0.01ms;
   }
 }
+
+.fields .names input:not([type="file"]) {
+  background: linear-gradient(115deg,#372342,#231932) padding-box,
+    linear-gradient(115deg,#be8cbd,#604570 65%,#976781) border-box;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  padding: 13px;
+}
+.names input::placeholder { color: #c5b3d0; }
+.fields .names input:focus-visible { outline: 2px solid #ffdaab; outline-offset: 2px; }
+
+.fields .letterPaper {
+  position: relative;
+  overflow: hidden;
+  padding: 17px clamp(14px, 3vw, 23px) 20px;
+  color: #753254;
+  background:
+    radial-gradient(ellipse at top right, #fbcfdf, transparent 49%),
+    radial-gradient(ellipse at bottom left, #ffe5be, transparent 50%),
+    linear-gradient(125deg,#fffcf2,#fff5f8);
+  border: 1px solid #ffe3b6;
+  border-radius: 20px 20px 34px 20px;
+  box-shadow: inset 0 0 0 5px #ffffff66, 0 12px 28px #0f041a42;
+}
+.letterPaper > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: .025em;
+}
+.letterPaper > span::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg,#c68879,transparent);
+}
+.fields .letterPaper textarea, .fields .letterPaper textarea:focus {
+  color-scheme: light;
+  color: #402038;
+  caret-color: #ac265d;
+  background: repeating-linear-gradient(transparent 0 31px,#b3778a40 31px 32px);
+  border: 0;
+  border-radius: 0;
+  padding: 0 3px;
+  box-shadow: none;
+  font: 18px/32px Georgia, "Times New Roman", serif;
+  min-height: 160px;
+  resize: vertical;
+}
+.fields .letterPaper:focus-within {
+  outline: 2px solid #ffcd87;
+  outline-offset: 3px;
+}

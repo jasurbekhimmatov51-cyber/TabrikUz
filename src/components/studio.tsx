@@ -95,7 +95,7 @@ const words = {
     templateSource: "Namuna matni",
     aiSource: "AI yozgan matn",
     image: "Rasm",
-    video: "Kinematik video",
+    video: "3D video",
     download: "Yuklab olish",
     share: "Ulashish",
     copy: "Havolani nusxalash",
@@ -135,7 +135,7 @@ const words = {
     templateSource: "Текст по шаблону",
     aiSource: "Текст от ИИ",
     image: "Картинка",
-    video: "Кинематографичное видео",
+    video: "3D-видео",
     download: "Скачать",
     share: "Поделиться",
     copy: "Копировать ссылку",
@@ -175,7 +175,7 @@ const words = {
     templateSource: "Template message",
     aiSource: "AI-written message",
     image: "Image",
-    video: "Cinematic video",
+    video: "3D video",
     download: "Download",
     share: "Share",
     copy: "Copy link",
@@ -777,7 +777,7 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
                   ))}
                 </div>
               </fieldset>
-              <label>{text.message}
+              <label className={styles.letterPaper}><span><Sparkles size={17} aria-hidden="true" />{text.message}</span>
                 <textarea
                   value={message}
                   disabled={busy !== null}
