@@ -1,2 +1,5 @@
-import {siteUrl} from '../lib/site.mjs';
-export default function sitemap(){return ['/','/create'].map(p=>({url:siteUrl()+p,changeFrequency:'weekly'}));}
+import {siteUrl, publicPaths} from '../lib/site.mjs';
+
+export default function sitemap() {
+  return publicPaths.map(path => ({url: new URL(path, siteUrl()).href}));
+}
