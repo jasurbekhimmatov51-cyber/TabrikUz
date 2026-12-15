@@ -306,14 +306,9 @@ export function readSharedGreeting(hash?: string): SharedGreeting | null {
 }
 
 function makeShareLink(greeting: SharedGreeting, locale: Locale) {
-  const sharePayload = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({
-    t: greeting.templateId,
-    r: greeting.recipient,
-    s: greeting.sender,
-    m: greeting.message,
-    l: locale, x:greeting.reveal, b:greeting.sound?1:0, w:greeting.wish,
-    ...(greeting.activity ? { a: greeting.activity } : {}),
-  })))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+  const sharePayload = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([
+    greeting.templateId,greeting.recipient,greeting.sender,greeting.message,locale,greeting.reveal,greeting.sound?1:0,greeting.wish,greeting.activity
+  ])))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
   return new URL(`/share/${sharePayload}`, window.location.origin).toString()
 }
 
@@ -368,6 +363,19 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
   const [busy, setBusy] = useState<Busy | null>(null)
   const [progress, setProgress] = useState(0)
   const [shareOpen, setShareOpen] = useState(false)
+  const [seconds,setSeconds]=useState(20)
+  const [ratio,setRatio]=useState("4:5")
+  const [effect,setEffect]=useState("snow")
+  const [modern,setModern]=useState(false)
+  const [muted,setMuted]=useState(false)
+  const [movie,setMovie]=useState<{file:File;url:string}|null>(null)
+  const stopMovie=useRef<AbortController|null>(null)
+  const lang=(uz:string,ru:string,en:string)=>locale==="uz"?uz:locale==="ru"?ru:en
+  useEffect(()=>()=>{if(movie)URL.revokeObjectURL(movie.url)},[movie])
+  useEffect(()=>{
+    setMovie(null)
+    return ()=>stopMovie.current?.abort()
+  },[seconds,ratio,effect,modern,muted,recipient,sender,message,attachments])
   const [supportsVideo, setSupportsVideo] = useState(false)
   const [supportsVoice, setSupportsVoice] = useState(false)
   const [activity, setActivity] = useState<Activity | "">(initial?.activity ?? "")
@@ -558,20 +566,43 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
         downloadGreeting(blob, `${filename}.png`)
         track("image_download", locale, template.category)
       } else {
-        const { blob, extension } = await exportGreetingVideo(artwork, setProgress)
-        downloadGreeting(blob, `${filename}.${extension}`)
-        track("video_download", locale, template.category)
+        const ctrl=new AbortController()
+        stopMovie.current=ctrl
+        const {blob,extension}=await exportGreetingVideo(muted?{...artwork,music:undefined,voice:undefined}:artwork,setProgress,{seconds,ratio,effect,modern},ctrl.signal)
+        if(!mounted.current||ctrl.signal.aborted)return
+        const file=new File([blob],filename+"."+extension,{type:blob.type})
+        setMovie({file,url:URL.createObjectURL(file)})
       }
       created()
-      announce(text.done)
+      announce(format==="video"?lang("Video tayyor!","Видео готово!","Video ready!"):text.done)
     } catch {
-      announce(text.exportError, true)
+      if(format==="video"&&stopMovie.current?.signal.aborted)announce("")
+      else announce(text.exportError, true)
     } finally {
       setBusy(null)
     }
   }
 
-  function shareLink() {
+  const [packed,setPacked]=useState({raw:"",url:""})
+  const raw=readonly||!shareReady||cloud||!hasMessage?"":plainLink()
+  useEffect(()=>{
+    if(!raw||typeof CompressionStream==="undefined")return
+    let active=true
+    const timer=setTimeout(async()=>{
+      try{
+        const data=raw.split("/").pop()!.replace(/-/g,"+").replace(/_/g,"/")
+        const bytes=Uint8Array.from(atob(data),ch=>ch.charCodeAt(0))
+        const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate"))
+        const result=new Uint8Array(await new Response(stream).arrayBuffer())
+        const code=btoa(String.fromCharCode(...result)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")
+        const url=location.origin+"/share/z."+code
+        if(active&&url.length<raw.length)setPacked({raw,url})
+      }catch{}
+    },150)
+    return ()=>{active=false;clearTimeout(timer)}
+  },[raw])
+  function shareLink(){return raw&&raw===packed.raw?packed.url:plainLink()}
+  function plainLink() {
     if (cloud) return new URL(`/g/${cloud.id}?reveal=${reveal}&sound=${sound?1:0}&wish=${wish}`, window.location.origin).href
     if (readonly && /^\/g\/[a-z0-9_-]+$/i.test(window.location.pathname)) {
       return new URL(window.location.pathname, window.location.origin).href
@@ -969,21 +1000,35 @@ export default function Studio({ template, locale, onClose, canUsePremium, onUpg
               </div>
             )}
 
+            <section className={styles.movie}>
+              <h3><Film size={20}/>{lang("Video studiya","Видеостудия","Video studio")} <small>{ratio} · {seconds} s</small></h3>
+              <fieldset disabled={busy!==null}>
+                <label>{lang("Davomiylik","Длительность","Duration")}<select value={seconds} onChange={e=>setSeconds(+e.target.value)}>
+                  {[10,20,30].map(n=><option key={n} value={n}>{n} s · {n===10?"1×":n===20?"0.5×":"0.33×"}</option>)}
+                </select></label>
+                <label>Format<select value={ratio} onChange={e=>setRatio(e.target.value)}>{["4:5","9:16","1:1","16:9"].map(r=><option key={r}>{r}</option>)}</select></label>
+                <label>{lang("Effekt","Эффект","Effect")}<select value={effect} onChange={e=>setEffect(e.target.value)}>
+                  <option value="snow">{lang("Mayin qor","Снег","Snow")}</option><option value="gold">{lang("Oltin uchqun","Искры","Sparks")}</option><option value="stars">{lang("Yulduzlar","Звёзды","Stars")}</option><option value="none">{lang("Effektsiz","Без эффекта","None")}</option>
+                </select></label>
+                <label>{lang("Sarlavha","Заголовок","Heading")}<select value={modern?"modern":"classic"} onChange={e=>setModern(e.target.value==="modern")}><option value="classic">Georgia</option><option value="modern">Arial</option></select></label>
+              </fieldset>
+              {(artwork.music||artwork.voice)&&<label><input type="checkbox" checked={muted} disabled={!!busy} onChange={e=>setMuted(e.target.checked)}/> {lang("Ovozsiz video","Без звука","Mute audio")} · {lang("Audio video uzunligida kesiladi","Аудио по длине видео","Audio ends with video")}</label>}
+              {busy==="video"?<button className={styles.secondary} type="button" onClick={()=>stopMovie.current?.abort()}>{Math.round(progress*100)}% · {lang("Bekor qilish","Отмена","Cancel")}</button>:
+              <button type="button" className={styles.primary} onClick={()=>void exportFile("video")} disabled={!!busy||!hasMessage||!supportsVideo||recording}><Film size={17}/>{lang("Video yaratish","Создать видео","Create video")}</button>}
+              {!supportsVideo&&<p>{text.noVideo}</p>}
+              {movie&&<><video controls playsInline src={movie.url}/>
+                <button type="button" className={styles.secondary} onClick={()=>{downloadGreeting(movie.file,movie.file.name);track("video_download",locale,template.category)}}><Download size={16}/>{text.download}</button>
+                {navigator.canShare?.({files:[movie.file]})?<button type="button" className={styles.secondary} onClick={()=>void navigator.share({files:[movie.file]}).catch(e=>{if(e.name!=="AbortError")announce(text.shareError,true)})}>{lang("Video faylni ulashish","Поделиться видео","Share video file")}</button>:<p>{lang("Videoni yuklab olib, Telegram’da fayl sifatida yuboring.","Скачайте видео и отправьте в Telegram.","Download the video to send it on Telegram.")}</p>}</>}
+              <button type="button" className={styles.telegram} disabled={!!busy||locked||!hasMessage||recording} onClick={()=>shareReady?shareTelegram():setShareOpen(true)}><Send size={16}/>{lang("Telegram · tabrik havolasi","Telegram · ссылка","Telegram · greeting link")}</button>
+              {!shareReady&&<p>{extra.requiresCloud}</p>}
+              {separateVoice&&<p>{lang("Havola ovozsiz. Ovozni videoda yuboring.","Ссылка без голоса.","Link excludes voice.")}</p>}
+            </section>
             <div className={styles.actions} aria-label={text.download}>
               <button type="button" className={styles.secondary} onClick={() => void exportFile("image")} disabled={busy !== null || !hasMessage}>
                 {locked ? <LockKeyhole size={15} /> : <ImageIcon size={16} />} {text.image}
                 <span className={styles.format}>PNG</span>
               </button>
-              <button
-                type="button"
-                className={styles.secondary}
-                onClick={() => void exportFile("video")}
-                disabled={busy !== null || !hasMessage || !supportsVideo || recording}
-                title={!supportsVideo ? text.noVideo : undefined}
-              >
-                {locked ? <LockKeyhole size={15} /> : <Film size={16} />}
-                {busy === "video" ? `${Math.round(progress * 100)}%` : text.video}
-              </button>
+
               <button type="button" className={styles.secondary} onClick={() => {if(!shareOpen&&shareReady)created();setShareOpen(!shareOpen)}} aria-expanded={shareOpen} disabled={!hasMessage || locked || busy !== null || recording}>
                 <Share2 size={15} aria-hidden="true" /> {text.share}
               </button>

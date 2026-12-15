@@ -41,6 +41,8 @@ export default function Home({ locale }: { locale: Locale }) {
   const p = partyText[locale];
   const [category, setCategory] = useState<(typeof categories)[number]["id"]>("all");
   const [visible, setVisible] = useState(6);
+  const [pick,setPick]=useState(0)
+  const [freeOnly,setFreeOnly]=useState(false)
   const [search, setSearch] = useState("");
   const [designs, setDesigns] = useState<Template[]>(templates);
   const [siteBanner, setSiteBanner] = useState("");
@@ -65,7 +67,10 @@ export default function Home({ locale }: { locale: Locale }) {
   const [banner, setBanner] = useState<"success" | "cancel" | "error" | "unavailable" | null>(null);
   const hero = useRef<HTMLElement>(null);
   const langMenu = useRef<HTMLDivElement>(null);
+  const highlights=designs.filter((t,i,all)=>!t.premium&&all.findIndex(v=>!v.premium&&v.category===t.category)===i).slice(0,5)
+  const featured=highlights[pick]??highlights[0]??designs[0]
   const listed = (category === "all" ? designs : designs.filter((item) => item.category === category))
+    .filter(item=>!freeOnly||!item.premium)
     .filter((item) => !search.trim() || `${item.title[locale]} ${item.subtitle[locale]}`.toLocaleLowerCase(locale).includes(search.trim().toLocaleLowerCase(locale)));
   const miniApp = telegramMiniAppUrl();
   const premiumTelegramContact = status?.telegramSupport ? telegramPremiumContactUrl(locale) : null;
@@ -253,19 +258,24 @@ export default function Home({ locale }: { locale: Locale }) {
       <main>
         <section className="hero" ref={hero} aria-labelledby="hero-heading">
           <div className="hero-art" aria-hidden="true">
-            <Image src="/art/gift.webp" alt="" fill preload sizes="(max-width: 700px) 100vw, 930px" />
+            <Image src={featured?.image??"/art/gift.webp"} alt="" fill preload sizes="(max-width: 700px) 100vw, 930px" />
           </div>
           <HeroParticles />
           <div className="shell hero-inner">
             <div className="hero-content">
-              <div className="hero-label" data-reveal><Sparkles size={15} /> {t.heroLabel}</div>
-              <h1 id="hero-heading" data-reveal>{t.heroLine1}<br /><em>{t.heroLine2}</em></h1>
-              <p className="hero-description" data-reveal>{t.heroDescription}</p>
+              <div className="hero-label" data-reveal><Sparkles size={15} /> {locale==="uz"?"TABRIKUZ  /  VIDEO STUDIYA":t.heroLabel}</div>
+              <h1 id="hero-heading" data-reveal>{locale==="uz"?"Bir tilak.":t.heroLine1}<br /><em>{locale==="uz"?"Bir film.":t.heroLine2}</em></h1>
+              <p className="hero-description" data-reveal>{locale==="uz"?"Shablonni tanlang, tilagingizni yozing va ovozingizni qo‘shing. Tayyor videoni Telegram’da ulashing.":t.heroDescription}</p>
               <div className="hero-actions" data-reveal>
-                <button type="button" className="button button-gold" onClick={() => choose(designs[0])}><Sparkles size={19} />{t.create}</button>
+                <button type="button" className="button button-gold" disabled={!featured} onClick={() => featured&&choose(featured)}><span aria-hidden="true">▶</span>{locale==="uz"?"Video yaratish":t.create}</button>
                 <a className="button button-outline" href="#shablonlar"><LayoutGrid size={17} />{t.viewDesigns}</a>
               </div>
-              <YearCard />
+              <div className="filmstrip" aria-label={t.designs}>
+                {highlights.map((item,i)=><button key={item.id} type="button" aria-pressed={item===featured} title={item.title[locale]} onClick={()=>setPick(i)}>
+                  <Image src={item.image} alt={item.title[locale]} fill sizes="86px" />
+                </button>)}
+              </div>
+              <p className="featured-caption">{featured?.title[locale]} <span>· 10 / 20 / 30 s</span></p>
               <div className="hero-formats" data-reveal>
                 <span><ImageDown size={16} />{t.downloadMedia}</span><span aria-hidden="true" className="format-dot" />
                 <span><Send size={15} />{t.shareTelegram}</span>
@@ -275,6 +285,7 @@ export default function Home({ locale }: { locale: Locale }) {
           </div>
         </section>
 
+        <div className="shell year-shortcut"><YearCard /></div>
         <section className="collection shell" id="shablonlar" aria-labelledby="collection-heading">
           <div className="section-heading">
             <div className="section-label"><span />{t.collectionLabel}<span /></div>
@@ -288,6 +299,7 @@ export default function Home({ locale }: { locale: Locale }) {
             })}
           </div>
           <div className="collection-tools">
+            <button className={freeOnly?"category active":"category"} aria-pressed={freeOnly} onClick={()=>{setFreeOnly(!freeOnly);setVisible(6)}} type="button">{freeOnly?"✓ ":""}{t.free}</button>
             <label className="template-search">
               <Search size={17} aria-hidden="true" />
               <span className="sr-only">{t.searchLabel}</span>
@@ -305,7 +317,7 @@ export default function Home({ locale }: { locale: Locale }) {
                 </button>
                 <div className="template-body">
                   <div><h3>{template.title[locale]}</h3><p>{template.subtitle[locale]}</p></div>
-                  <button type="button" className="template-action" onClick={() => choose(template)} aria-label={`${t.useDesign}: ${template.title[locale]}`}><Sparkles size={19} /></button>
+                  <button type="button" className="template-action" onClick={() => choose(template)} aria-label={`${t.useDesign}: ${template.title[locale]}`}><span aria-hidden="true">▶</span></button>
                 </div>
               </article>
             ))}
@@ -346,7 +358,7 @@ export default function Home({ locale }: { locale: Locale }) {
               <article className="step" key={title}><span><Icon size={21} /></span><h3>{title}</h3><p>{description}</p></article>
             ))}
           </div>
-          <button type="button" className="button button-gold" onClick={() => choose(designs[0])}><Sparkles size={18} />{t.create}</button>
+          <button type="button" className="button button-gold" disabled={!featured} onClick={() => featured&&choose(featured)}><Sparkles size={18} />{t.create}</button>
         </section>
       </main>
 

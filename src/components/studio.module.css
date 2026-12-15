@@ -638,3 +638,16 @@
 .status{position:sticky;bottom:4px;z-index:4}
 .status p{background:#25162f;padding:10px;border-radius:12px}
 @media(max-width:550px){.heading{max-width:42%}.heading h2{font-size:14px}.headingIcon{display:none}.header{gap:5px}.header .secondary{padding:6px;font-size:12px}.sharing button{flex:1 1 128px}}
+
+.dialog{width:min(1090px,96vw);background:linear-gradient(145deg,#201532,#100e22);border-radius:28px}
+.movie{min-width:0;display:grid;gap:12px;padding:18px;border-radius:21px;background:radial-gradient(ellipse at 90% 0,#473463,transparent 75%),#201831;border:1px solid #61476b}
+.movie h3{display:flex;align-items:center;gap:7px;font-size:1.14rem;margin:0;color:#fff2d9}
+.movie small{margin-left:auto;font-size:.75rem;color:#ffdc9e}
+.movie fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;min-width:0;gap:12px;border:0;margin:0}
+.movie label,.movie p{color:#e1d6ee;font-size:.81rem;line-height:1.45;min-width:0;margin:0}
+.movie select{display:block;background:#171026;border:1px solid #6c5681;border-radius:11px;padding:10px 6px;margin-top:5px;width:100%;color:white;min-height:44px;font-size:14px}
+.movie video{display:block;width:100%;max-height:390px;border-radius:16px;background:#100c18}
+.movie button{width:100%;min-height:45px}
+.telegram{display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid #69ccff66;color:white;background:#12629c;padding:10px 6px;font-weight:700;border-radius:12px;font-size:.88rem}
+.telegram:hover:enabled{background:#1874ad}
+@media(max-width:520px){.dialog{max-height:96dvh}.shell{padding:14px}.movie{padding:13px}.actions>button{flex:1 1 110px}.movie select{font-size:16px}}

@@ -1,3 +1,4 @@
+import { inflateSync } from "node:zlib";
 import { Reveal } from "@/components/festive";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -10,9 +11,12 @@ import styles from "./share.module.css";
 
 type Greeting = { templateId: string; recipient: string; sender: string; message: string; locale: Locale; wish:number; mode: string; sound: boolean };
 function decode(payload: string): Greeting | null {
-  if (!/^[A-Za-z0-9_-]{1,9000}$/.test(payload)) return null;
+  if (!/^(?:z\.)?[A-Za-z0-9_-]{1,9000}$/.test(payload)) return null;
   try {
-    const value: unknown = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    const zipped=payload.startsWith("z.")
+    const bytes=Buffer.from(zipped?payload.slice(2):payload,"base64url")
+    const decoded:unknown=JSON.parse((zipped?inflateSync(bytes,{maxOutputLength:12000}):bytes).toString("utf8"))
+    const value:unknown=Array.isArray(decoded)?{t:decoded[0],r:decoded[1],s:decoded[2],m:decoded[3],l:decoded[4],x:decoded[5],b:decoded[6],w:decoded[7]}:decoded
     if (!value || typeof value !== "object") return null;
     const fields = value as Record<string, unknown>;
     const templateId = fields.t ?? fields.templateId;

@@ -474,6 +474,7 @@ function drawVideoFrame(
   cover: HTMLImageElement,
   card: CardArtwork,
   progress: number,
+  modern = false,
 ) {
   const p = Math.max(0, Math.min(progress, 1))
   const phase = p * Math.PI * 2
@@ -517,15 +518,15 @@ function drawVideoFrame(
     context.textAlign = "center"
     context.textBaseline = "middle"
     context.fillStyle = `${accent}bb`
-    context.font = "700 25px Georgia, serif"
+    context.font = modern ? "700 25px Arial, sans-serif" : "700 25px Georgia, serif"
     context.fillText(sceneIntro[card.locale ?? "uz"], width / 2, 410)
     context.fillStyle = ivory
-    context.font = "700 58px Georgia, serif"
+    context.font = modern ? "700 58px Arial, sans-serif" : "700 58px Georgia, serif"
     context.fillText("TabrikUz", width / 2, 478)
     context.save()
     context.globalAlpha *= .8
     context.fillStyle = accent
-    context.font = "600 28px Georgia, serif"
+    context.font = modern ? "600 28px Arial, sans-serif" : "600 28px Georgia, serif"
     context.fillText(shareLine[card.locale ?? "uz"], width / 2, 532)
     context.restore()
     const orbit = 140 + Math.sin(phase * 2) * 16
@@ -575,7 +576,7 @@ function drawVideoFrame(
     context.textAlign = "center"
     context.textBaseline = "middle"
     context.fillStyle = accent
-    context.font = "600 24px Georgia, serif"
+    context.font = modern ? "600 24px Arial, sans-serif" : "600 24px Georgia, serif"
     context.fillText(card.title, width / 2, 412)
     context.restore()
 
@@ -649,10 +650,10 @@ function drawVideoFrame(
     context.fillStyle = ivory
     context.textAlign = "center"
     context.textBaseline = "middle"
-    context.font = "700 54px Georgia, serif"
+    context.font = modern ? "700 54px Arial, sans-serif" : "700 54px Georgia, serif"
     context.fillText("TabrikUz", width / 2, 957)
     context.fillStyle = accent
-    context.font = "600 29px Georgia, serif"
+    context.font = modern ? "600 29px Arial, sans-serif" : "600 29px Georgia, serif"
     context.fillText(shareLine[card.locale ?? "uz"], width / 2, 1015)
     context.restore()
 
@@ -700,6 +701,8 @@ function drawVideoFrame(
 export async function exportGreetingVideo(
   card: CardArtwork,
   onProgress: (progress: number) => void,
+  options = { seconds: 20, ratio: "4:5", effect: "snow", modern: false },
+  signal?: AbortSignal,
 ): Promise<{ blob: Blob; extension: string }> {
   const withSound = Boolean(card.music || card.voice)
   const mime = supportedMedia(withSound)
@@ -715,15 +718,50 @@ export async function exportGreetingVideo(
       audio?.resume(),
     ])
     const { canvas, context } = canvasSurface(true)
-    drawVideoFrame(context, cover, card, 0)
-    const stream = canvas.captureStream(30)
+    const output=document.createElement("canvas")
+    const [w,h]=options.ratio==="9:16"?[1080,1920]:options.ratio==="1:1"?[1080,1080]:options.ratio==="16:9"?[1920,1080]:[1080,1350]
+    output.width=w
+    output.height=h
+    const out=output.getContext("2d",{alpha:false})
+    if(!out)throw Error("Canvas unavailable")
+    const scale=Math.min(w/width,h/height)
+    const backdrop=document.createElement("canvas")
+    backdrop.width=w
+    backdrop.height=h
+    const bg=backdrop.getContext("2d")!
+    const zoom=Math.max(w/cover.naturalWidth,h/cover.naturalHeight)*1.2
+    bg.filter="blur(32px)"
+    bg.drawImage(cover,(w-cover.naturalWidth*zoom)/2,(h-cover.naturalHeight*zoom)/2,cover.naturalWidth*zoom,cover.naturalHeight*zoom)
+    bg.filter="none"
+    bg.fillStyle="#100927aa"
+    bg.fillRect(0,0,w,h)
+    function paint(p:number){
+      drawVideoFrame(context,cover,card,p,options.modern)
+      out!.drawImage(backdrop,0,0)
+      out!.drawImage(canvas,(w-width*scale)/2,(h-height*scale)/2,width*scale,height*scale)
+      if(options.effect==="none")return
+      out!.save()
+      const snow=options.effect==="snow"
+      out!.fillStyle=snow?"#fff":"#ffdb8d"
+      for(let i=0;i<68;i++){
+        const x=(i*.618%1)*w+Math.sin(p*6.28+i)*16
+        const y=((i*.372+p*(snow?1:-1)+2)%1)*h
+        out!.globalAlpha=(.55+.36*Math.cos(i+p*12))*(x>w*.14&&x<w*.86?.38:1)
+        if(options.effect==="stars")sparkle(out!,x,(i*.372%1)*h,6+i%7)
+        else{out!.beginPath();out!.arc(x,y,1+i%5,0,Math.PI*2);out!.fill()}
+      }
+      out!.restore()
+    }
+    if(signal?.aborted)throw Error("Cancelled")
+    paint(0)
+    const stream = output.captureStream(30)
     const sound = audio ? prepareAudio(audio, clips) : null
     if (sound) sound.target.stream.getAudioTracks().forEach((track) => stream.addTrack(track))
-    const duration = Math.min(30_000, Math.max(10_000, ...clips.map((clip) => clip.buffer.duration * 1000)))
+    const duration = Math.max(10, Math.min(30, options.seconds))*1000
     return await recordGreeting(stream, mime, duration, (progress) => {
-      drawVideoFrame(context, cover, card, progress)
+      paint(progress)
       onProgress(progress)
-    }, sound?.playAudio)
+    }, sound?.playAudio, signal)
   } finally {
     await audio?.close()
   }
@@ -735,13 +773,19 @@ function recordGreeting(
   duration: number,
   updateCard: (progress: number) => void,
   startAudio?: () => void,
+  signal?: AbortSignal,
 ): Promise<{ blob: Blob; extension: string }> {
   return new Promise((resolve, reject) => {
     const chunks: Blob[] = []
     let frame = 0
     let recorder: MediaRecorder
 
+    function cancel(){
+      if(recorder?.state==="recording")recorder.stop()
+      fail(new Error("Cancelled"))
+    }
     function cleanup() {
+      signal?.removeEventListener("abort",cancel)
       window.cancelAnimationFrame(frame)
       stream.getTracks().forEach((track) => track.stop())
     }
@@ -766,6 +810,7 @@ function recordGreeting(
         const type = (recorder.mimeType || mime).split(";")[0]
         resolve({ blob: new Blob(chunks, { type }), extension: type === "video/mp4" ? "mp4" : "webm" })
       }
+      signal?.addEventListener("abort",cancel,{once:true})
       recorder.start()
       startAudio?.()
       const started = performance.now()
