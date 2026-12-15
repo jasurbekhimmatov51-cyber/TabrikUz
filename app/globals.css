@@ -4,3 +4,17 @@
 @media(max-width:560px){.legacy-nav{display:none}} .fallback-note{padding:14px;border:1px solid #aaa0db55;border-radius:12px;margin-top:12px;background:#52477922}.fallback-note button{margin-top:8px}
 
 @media(max-width:640px){.snow i:nth-child(n+13){display:none}}
+
+.constellation{position:absolute;inset:0;pointer-events:none;color:#fff3c3}
+.constellation span{position:absolute;opacity:.65}
+.hero-art{background:radial-gradient(ellipse at 15% 10%,#2f817a88,transparent 55%),radial-gradient(ellipse at 92% 85%,#855cbd88,transparent 60%),#131831}
+.art-card{z-index:1;box-shadow:0 22px 50px #080f2799,inset 0 0 0 6px #ffffff09}
+.editor>*{min-width:0}
+.preview{position:static}
+.swatch{min-height:88px;transition:transform .2s}
+.swatch span{display:block;font:32px Georgia;color:#fff0c3;margin-bottom:4px}
+.swatch.selected{outline-color:#a2ffe8}
+.swatch:hover{transform:translateY(-3px)}
+.greeting{overflow-wrap:anywhere;box-shadow:inset 0 0 0 8px #ffffff08,0 24px 60px #04071944}
+.form input:focus,.form textarea:focus{outline:2px solid #89eadc}
+@media(max-width:480px){.swatches{grid-template-columns:1fr 1fr}.hero .button{width:100%}.editor{gap:12px}}
